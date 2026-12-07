@@ -1,4 +1,4 @@
-name: Build Windows test artifact
+name: Build Windows x64 test artifact
 
 on:
   workflow_dispatch:
@@ -40,11 +40,11 @@ jobs:
       - name: Verify installer exists
         shell: pwsh
         run: |
-          $installer = Get-ChildItem Output/LiveRecorder-Setup-2.6.7-x64.exe
+          $installer = Get-ChildItem Output/LiveRecorder-Setup-1.0.0-beta.1-x64.exe
           if (-not $installer -or $installer.Length -lt 1MB) { throw 'Windows x64 installer is missing or unexpectedly small.' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: LiveRecorder-Windows-x64-test
-          path: Output/LiveRecorder-Setup-2.6.7-x64.exe
+          name: LiveRecorder-Windows-x64-beta.1-test
+          path: Output/LiveRecorder-Setup-1.0.0-beta.1-x64.exe
           if-no-files-found: error
           retention-days: 14
