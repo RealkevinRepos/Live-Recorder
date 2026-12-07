@@ -32,7 +32,7 @@ The project focuses on direct stream recording while avoiding unnecessary transc
 
 ### Screenshots
 
-![Live Recorder main interface](docs/images/main-interface.webp)
+![Live Recorder English interface](docs/images/main-interface-en.png)
 
 ### Build on your own platform
 
