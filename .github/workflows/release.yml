@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   windows-x64:
-    if: inputs.target == 'windows-x64'
+    if: github.event_name == 'push' || inputs.target == 'windows-x64'
     runs-on: windows-2022
     steps:
       - run: git config --global core.autocrlf input
