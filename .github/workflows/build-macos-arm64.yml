@@ -1,4 +1,4 @@
-name: Build macOS Apple Silicon test artifact
+name: Build macOS Apple Silicon arm64
 
 on:
   push:
@@ -19,18 +19,17 @@ permissions:
 
 jobs:
   macos-arm64:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v5
 
       - name: Verify Apple Silicon runner
         run: |
           test "$(uname -m)" = "arm64"
-          python3 -c "import platform; print('macOS architecture:', platform.machine())"
+          python3 -c "import platform, subprocess; print('macOS architecture:', platform.machine()); subprocess.run(['sw_vers'], check=True)"
 
       - name: Install native build dependencies
         run: |
-          brew update
           brew install gnutls nasm pkg-config
 
       - uses: actions/setup-python@v6
