@@ -1,41 +1,50 @@
 # Live Recorder
 
-Live Recorder is a local web-based live-stream recording manager. It records original transport-stream data without video decoding or transcoding.
+Live Recorder 是一个供个人使用的本地直播流录制管理工具。它通过浏览器管理录制任务，直接保存原始传输流数据，不进行视频解码或转码。
 
-## Project status
+## 当前版本
 
-- Current preparation version: **2.6.7**, based on the 2.6.6 source archive with translation, version-reporting, and licensing corrections.
-- Docker deployment targets Synology DS224+ (`linux/amd64`).
-- Windows x64 build scripts are included.
-- Linux and macOS packaging workflows are planned as portable local-web-service bundles; they are not native desktop GUI applications.
-- macOS builds are unsigned and not notarized in the first iteration.
-- The GitHub repository is public; release artifacts remain unpublished until dependency-license and platform-build validation is complete.
+**1.0.0-beta.1**
 
-## Features and defaults
+当前优先维护和验证 Windows 10/11 x64 版本。应用在本机启动 Web 服务，并自动打开浏览器访问 `http://127.0.0.1:8088`；它不是原生桌面 GUI 程序。
 
-- Maximum concurrent recording tasks: `0` (unlimited).
-- Per-channel HLS segment workers: `3`.
-- Global HLS download/decrypt/write reservation: `512 MB` (not a total process/container RSS cap).
-- Global pending segment queue: `18` shared slots.
-- Frontend log cache: `100` rows; complete logs remain on disk.
-- Original TS recording; no video decode/transcode.
+## 功能与默认参数
 
-## Docker / Synology
+- 最大同时录制任务数：`0`（不限制）。
+- 单频道 HLS 分片下载并发数：`3`。
+- 全局 HLS 下载、解密及写入预留缓存：`512 MB`（不是进程或容器 RSS 总内存上限）。
+- 全局待写入分片队列：`18` 个共享槽位。
+- 前端日志显示缓存：`100` 条；完整日志保存在本地。
+- 原始 TS 录制，不进行视频解码或转码。
 
-See `docker-compose.yml` and `.env.example`. Default web port is `8088`. Persist `/data` and `/recordings`; do not remove the data volume during upgrades.
+## Windows x64 构建
 
-## Windows
+在 Windows 10/11 x64 电脑上运行：
 
-See `windows/README-Windows.txt`. The package is a reproducible build kit, not a prebuilt installer. Release builds require a separately staged, project-built LGPL FFmpeg/FFprobe bundle under `third_party/ffmpeg/windows-x64`; arbitrary system binaries are not copied into distributable packages.
+```bat
+windows\build-oneclick.bat
+```
 
-## Linux and macOS
+脚本会将 Python 3.11 x64、Node.js 20 x64 和 Inno Setup 6 下载到项目目录的 `.tools`，不会修改系统 PATH。首次构建需要网络连接。
 
-Portable bundles require Python 3.11, Node.js 20 at build time, plus a separately staged, project-built LGPL FFmpeg/FFprobe bundle for the target platform. The application runs a local web server and opens the browser. macOS artifacts are unsigned and will trigger Gatekeeper warnings.
+构建前还必须准备经过验证的 LGPL FFmpeg/FFprobe 文件，放置在：
 
-## Build validation
+```text
+third_party\ffmpeg\windows-x64\
+```
 
-GitHub Actions runs source validation on pushes and pull requests. Windows x64 packaging is a manual test workflow; it builds a pinned LGPL FFmpeg bundle and uploads a short-lived test artifact. Native ARM64, macOS, and Linux packaging remain out of scope for this validation round. A successful CI build does not replace real-device testing on Synology or real recording tests against each stream source.
+GitHub Actions 中的 **Build Windows test artifact** 工作流会先从固定版本源码构建 FFmpeg，再构建 Windows x64 程序和安装包。该工作流需要在 GitHub Actions 页面手动运行。
 
-## License
+预期安装包：
 
-Original Live Recorder project code is licensed under GNU LGPL v3.0 only (`LGPL-3.0-only`); see `LICENSE` / `COPYING.LESSER` and the referenced GNU GPL v3 text in `COPYING`. Third-party dependencies and bundled FFmpeg remain under their respective licenses; see `THIRD_PARTY_NOTICES.md`.
+```text
+Output\LiveRecorder-Setup-1.0.0-beta.1-x64.exe
+```
+
+## 构建验证状态
+
+基础 CI 已验证 Python 语法检查和前端生产构建。Windows x64 安装包必须以 Windows runner 完整执行 FFmpeg 构建、应用打包和安装包检查后，才能视为构建通过。构建通过也不替代实际安装、启动和直播录制测试。
+
+## 许可证
+
+Live Recorder 原创项目代码采用 GNU LGPL v3.0 only（`LGPL-3.0-only`），详见 `LICENSE`、`COPYING.LESSER` 和 `COPYING`。第三方依赖及 FFmpeg 遵循各自许可证，详见 `THIRD_PARTY_NOTICES.md`。
