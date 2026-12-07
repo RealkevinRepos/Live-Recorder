@@ -10,9 +10,13 @@
 
 ### Project overview
 
-Live Recorder is a self-hosted, personal live-stream recording manager. It provides a local browser UI for managing channels, EPG data, scheduled recordings, active tasks, logs, and recorded files.
+**Live Recorder — Live Stream Recording and Management**
 
-By default, the service listens only on `127.0.0.1:8088` and opens the browser on startup. It is a local web interface, not a native desktop media player or a cloud service.
+Live Recorder is a live stream recording and management application designed for IPTV and network streaming sources.
+
+It provides a graphical interface for managing channels, recording tasks, scheduled recordings, and recorded files.
+
+The project focuses on direct stream recording while avoiding unnecessary transcoding, with an emphasis on usability, configurable recording tasks, and straightforward management.
 
 ### Features
 
@@ -26,27 +30,21 @@ By default, the service listens only on `127.0.0.1:8088` and opens the browser o
 - Simplified Chinese, Traditional Chinese, and English UI.
 - Configurable recording concurrency, HLS segment-download concurrency, buffering limits, and log display limits.
 
-### Installation and platform support
+### Build on your own platform
 
-Platform availability differs in this beta. Windows x64 has a dedicated installer workflow. Native build entry points are provided for macOS and Linux. A verified standalone Windows ARM64 installer is not available yet.
+Build the application on the operating system and CPU architecture where you plan to run it. Use native toolchains and matching Python, Node.js, FFmpeg, and FFprobe binaries. End users should build locally on their own platform rather than using GitHub Actions.
 
 #### 1. Windows x64
 
 **Method: Windows installer**
 
-1. Open the repository's [Actions page](https://github.com/RealkevinRepos/Live-Recorder/actions/workflows/release.yml).
-2. Manually run **Build Windows x64 test artifact** and select `windows-x64`.
-3. After the workflow succeeds, download `LiveRecorder-Windows-x64-beta.1-test` from the run's Artifacts section.
-4. Extract the artifact and run `LiveRecorder-Setup-1.0.0-beta.1-x64.exe`.
-5. Launch Live Recorder. Your browser should open `http://127.0.0.1:8088`.
-
-The workflow builds the pinned LGPL FFmpeg/FFprobe from source on a Windows runner before packaging the application. The installer is available only if the complete workflow succeeds. An Actions artifact is a test build, not a formal release.
+Build natively on Windows x64 using Python 3.11 x64, Node.js 20 x64, the MSYS2 UCRT64 toolchain, and Inno Setup. First build the pinned LGPL FFmpeg/FFprobe bundle with `bash tools/ffmpeg/build-windows.sh`, then run `windows\\build-oneclick.bat` from Command Prompt. The script builds the frontend and packages the application locally. The installer is written to `Output\\LiveRecorder-Setup-1.0.0-beta.1-x64.exe`.
 
 #### 2. Windows ARM64
 
-**Status: No standalone ARM64 installer yet. Source execution is experimental.**
+**Build natively on Windows ARM64.**
 
-You need native Windows ARM64 builds of Python 3.11, Node.js 20, FFmpeg, and FFprobe. Install the Python requirements and build the frontend:
+Use native ARM64 versions of Windows, Python 3.11, Node.js 20, FFmpeg, and FFprobe. Install the Python requirements and build the frontend:
 
 ```powershell
 py -3.11 -m venv .venv
@@ -63,7 +61,7 @@ $env:FFPROBE = "C:\path\to\ffprobe.exe"
 python windows\launcher.py
 ```
 
-Replace the executable paths with the actual ARM64 binaries on your system. This repository does not yet provide an automated Windows ARM64 FFmpeg or installer build, and this source-run procedure has not been platform-validated.
+Replace the executable paths with the native ARM64 FFmpeg/FFprobe locations on your machine. Keep Python, Node.js, and media binaries on the same ARM64 architecture.
 
 #### 3. macOS Apple silicon (arm64)
 
