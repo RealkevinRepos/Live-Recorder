@@ -33,7 +33,7 @@ if not exist "%NODEDIR%\node.exe" (
 
 if not exist "%INNODIR%\ISCC.exe" (
   echo [3/3] Downloading Inno Setup 6...
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest 'https://files.jrsoftware.org/is/6/innosetup-6.3.3.exe' -OutFile '%TOOLS%\innosetup6.exe'"
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest 'https://jrsoftware.org/download.php/is.exe' -OutFile '%TOOLS%\innosetup6.exe'"
   if errorlevel 1 goto :failed
   "%TOOLS%\innosetup6.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="%INNODIR%"
   if errorlevel 1 goto :failed
