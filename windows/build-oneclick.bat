@@ -2,13 +2,14 @@
 setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0\.."
 set "ROOT=%CD%"
+set "APP_VERSION=1.0.0-beta.1"
 set "TOOLS=%ROOT%\.tools"
 set "PYDIR=%TOOLS%\Python311"
 set "NODEDIR=%TOOLS%\node"
 set "INNODIR=%TOOLS%\InnoSetup"
 if not exist "%TOOLS%" mkdir "%TOOLS%"
 echo ==============================================
-echo Live Recorder 2.6.7 - One-click Windows x64 build
+echo Live Recorder %APP_VERSION% - Windows x64 build
 echo ==============================================
 echo This script downloads build dependencies into .tools only.
 echo It does not add Python or Node.js to the system PATH.
@@ -41,7 +42,7 @@ call windows\build.bat
 if errorlevel 1 goto :failed
 
 echo.
-echo Build finished. Check Output\LiveRecorder-Setup-2.6.7-x64.exe
+echo Build finished. Check Output\LiveRecorder-Setup-%APP_VERSION%-x64.exe
 pause
 exit /b 0
 
