@@ -22,9 +22,12 @@ if not exist "%PYDIR%\python.exe" (
   if errorlevel 1 goto :failed
 )
 
+set "SYSTEM_NODE_DIR="
+for /f "delims=" %%N in ('where node.exe 2^>nul') do if not defined SYSTEM_NODE_DIR set "SYSTEM_NODE_DIR=%%~dpN"
+if defined SYSTEM_NODE_DIR set "NODEDIR=!SYSTEM_NODE_DIR!"
 if not exist "%NODEDIR%\node.exe" (
   echo [2/3] Downloading portable Node.js 20 x64...
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; $base='https://nodejs.org/dist/latest-v20.x/'; $page=(Invoke-WebRequest $base).Content; $m=[regex]::Match($page,'node-v20\.[0-9]+\.[0-9]+-win-x64\.zip'); if(-not $m.Success){throw 'Could not resolve latest Node.js 20 x64 archive'}; $name=$m.Value; Invoke-WebRequest ($base+$name) -OutFile '%TOOLS%\node20.zip'; Expand-Archive -Force '%TOOLS%\node20.zip' '%TOOLS%\node-unpack'; $dir=Get-ChildItem '%TOOLS%\node-unpack' -Directory | Select-Object -First 1; Move-Item $dir.FullName '%NODEDIR%'; Remove-Item '%TOOLS%\node-unpack' -Recurse -Force; Remove-Item '%TOOLS%\node20.zip' -Force"
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest 'https://nodejs.org/dist/v20.19.5/node-v20.19.5-win-x64.zip' -OutFile '%TOOLS%\node20.zip'; Expand-Archive -Force '%TOOLS%\node20.zip' '%TOOLS%\node-unpack'; Move-Item '%TOOLS%\node-unpack\node-v20.19.5-win-x64' '%NODEDIR%'; Remove-Item '%TOOLS%\node-unpack' -Recurse -Force; Remove-Item '%TOOLS%\node20.zip' -Force"
   if errorlevel 1 goto :failed
 )
 
@@ -43,11 +46,11 @@ if errorlevel 1 goto :failed
 
 echo.
 echo Build finished. Check Output\LiveRecorder-Setup-%APP_VERSION%-x64.exe
-pause
+if not defined CI pause
 exit /b 0
 
 :failed
 echo.
 echo [ERROR] Dependency download or build failed. Check your network and the messages above.
-pause
+if not defined CI pause
 exit /b 1
