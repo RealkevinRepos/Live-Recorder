@@ -37,7 +37,7 @@ def _resolve(parent, child):
 
 def _request(url, timeout=20, byte_range=None, max_bytes=64 * 1024 * 1024):
     headers = {
-        "User-Agent": "LiveRecorder/2.6.2",
+        "User-Agent": "LiveRecorder/1.0.0-beta.1",
         "Accept": "*/*",
         "Connection": "keep-alive",
     }
@@ -57,7 +57,7 @@ def _request(url, timeout=20, byte_range=None, max_bytes=64 * 1024 * 1024):
             if not chunk:
                 break
             if len(data) + len(chunk) > limit:
-                raise RuntimeError("单个 HLS 分片超过 64 MiB，已拒绝以保护群晖内存")
+                raise RuntimeError("单个 HLS 分片超过 64 MiB，已拒绝以避免内存占用过高")
             data.extend(chunk)
         return data
 
