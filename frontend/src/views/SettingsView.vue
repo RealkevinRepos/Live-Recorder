@@ -16,7 +16,7 @@
       <el-form label-position="top">
         <el-form-item :label="t('Web 管理端口')">
           <el-input-number v-model="port" :min="1024" :max="65535" :disabled="!portEditable" />
-          <div class="subtext">{{portEditable?t('修改后需要重启 Live Recorder 服务才能生效。'):t('Docker 部署请在 Container Manager 的端口映射中修改外部端口。')}}</div>
+          <div class="subtext">{{portEditable?t('修改后需要重启 Live Recorder 服务才能生效。'):t('服务端口由启动配置管理。')}}</div>
         </el-form-item>
         <el-form-item :label="t('录像保存目录')">
           <el-input v-model="recordDir" :placeholder="t('例如 D:\\LiveRecordings')" />
