@@ -28,7 +28,7 @@ LOGO_DIR = DATA_DIR / "logos"
 RECORD_LOG_DIR = DATA_DIR / "recording-logs"
 SEGMENT_DIR = DATA_DIR / "segments"
 ASSET_DIR = Path(__file__).resolve().parent
-APP_VERSION = next((candidate.read_text(encoding="utf-8").strip() for candidate in (ASSET_DIR.parent / "VERSION", Path(sys.executable).resolve().parent / "VERSION", ASSET_DIR.parent.parent / "VERSION") if candidate.is_file()), "2.6.7")
+APP_VERSION = next((candidate.read_text(encoding="utf-8").strip() for candidate in (ASSET_DIR.parent / "VERSION", Path(sys.executable).resolve().parent / "VERSION", ASSET_DIR.parent.parent / "VERSION") if candidate.is_file()), "1.0.0-beta.1")
 FFPROBE = os.getenv("FFPROBE", "ffprobe")
 MAX_RESTARTS = max(1, min(100, int(os.getenv("MAX_RESTARTS", "20"))))
 LIVE_IDLE_TIMEOUT = max(30, min(600, int(os.getenv("LIVE_IDLE_TIMEOUT", "120"))))
@@ -931,7 +931,7 @@ async def index():
     index_file = FRONTEND_DIST / "index.html"
     if index_file.is_file():
         return FileResponse(index_file)
-    raise HTTPException(503, "前端资源尚未构建，请重新构建 Docker 镜像")
+    raise HTTPException(503, "前端资源尚未构建，请先完成应用构建")
 @app.get("/api/health")
 async def health():
     engines={"ffmpeg":bool(shutil.which(FFMPEG)),"ffprobe":bool(shutil.which(FFPROBE))}
@@ -972,7 +972,7 @@ async def put_settings(payload:dict):
     new_port = LISTEN_PORT
     if "listen_port" in payload:
         if os.getenv("LIVERECORDER_MANAGED_PORT")!="1":
-            raise HTTPException(400,"Docker 部署请在端口映射中修改服务端口")
+            raise HTTPException(400,"当前运行方式不支持在此处修改服务端口")
         try: new_port=int(payload.get("listen_port"))
         except: raise HTTPException(400,"服务端口必须是整数")
         if not 1024 <= new_port <= 65535: raise HTTPException(400,"服务端口范围为 1024-65535")
@@ -1308,7 +1308,7 @@ async def sync_epg_now():
                 ("IPv4直连",urllib.request.build_opener(urllib.request.ProxyHandler({}),IPv4HTTPHandler,IPv4HTTPSHandler)),
             ]
             req=urllib.request.Request(url,headers={
-                "User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 LiveRecorder/2.6.7",
+                "User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 LiveRecorder/1.0.0-beta.1",
                 "Accept":"application/xml, text/xml, application/gzip, application/octet-stream, */*",
                 # 51zmt 的文档建议下载端启用 GZIP；若响应带 Content-Encoding，下面会解开传输层压缩。
                 "Accept-Encoding":"gzip",
