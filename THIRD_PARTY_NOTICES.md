@@ -17,7 +17,7 @@ Exact direct versions are listed in `frontend/package.json`. A committed npm loc
 
 Release policy: build FFmpeg from the pinned upstream 7.1.6 source archive with
 an LGPL-only configuration. Do not copy an arbitrary system FFmpeg into release
-artifacts. The Docker image builds this version from source. Native Windows/macOS/
+artifacts. The Windows x64 package builds this version from source. Native Windows/macOS/
 Linux release artifacts must include the staged FFmpeg source archive, LGPL text,
 shared runtime libraries, exact build configuration and SHA-256 record.
 
@@ -31,5 +31,5 @@ FFmpeg upstream legal information: https://ffmpeg.org/legal.html
 ## Reference projects
 
 `N_m3u8DL-RE` and `RtspRecServer` were consulted during development. No source code
-from either project is included in this repository's current 2.6.7 preparation tree.
+from either project is included in this repository's current 1.0.0-beta.1 beta tree.
 Do not treat their licenses as the license for Live Recorder.
