@@ -74,10 +74,10 @@ if errorlevel 1 goto :failed
 :done
 echo.
 echo Build completed. Installer: Output\LiveRecorder-Setup-%APP_VERSION%-x64.exe
-pause
+if not defined CI pause
 exit /b 0
 
 :failed
 echo [ERROR] Build failed. Review the messages above.
-pause
+if not defined CI pause
 exit /b 1
