@@ -1,5 +1,5 @@
 #define MyAppName "Live Recorder"
-#define MyAppVersion "2.6.7"
+#define MyAppVersion "1.0.0-beta.1"
 #define MyAppPublisher "RealkevinRepos"
 [Setup]
 AppId={{E3A3B0C4-2F77-4D3D-9D91-2E7F8F54B4A1}
@@ -9,7 +9,7 @@ AppPublisher={#MyAppPublisher}
 DefaultDirName={localappdata}\Programs\Live Recorder
 DefaultGroupName=Live Recorder
 OutputDir=..\Output
-OutputBaseFilename=LiveRecorder-Setup-2.6.7-x64
+OutputBaseFilename=LiveRecorder-Setup-1.0.0-beta.1-x64
 SetupIconFile=assets\LiveRecorder.ico
 UninstallDisplayIcon={app}\LiveRecorder.exe
 Compression=lzma2/ultra64
