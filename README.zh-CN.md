@@ -30,7 +30,7 @@ Live Recorder 是一款面向 IPTV 和网络直播源的录制管理工具，提
 
 ### 运行截图
 
-![Live Recorder 主界面](docs/images/main-interface.webp)
+![Live Recorder 中文版界面](docs/images/main-interface-zh.png)
 
 ### 在自己的平台上构建
 
