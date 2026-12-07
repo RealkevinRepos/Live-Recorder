@@ -35,9 +35,14 @@ cp COPYING.LGPLv2.1 "$STAGE/licenses/"
 {
   echo "FFmpeg $VERSION"
   echo "Target: $TARGET"
+  echo "License policy: lgpl-only"
+  echo "Configure policy: --disable-gpl --disable-nonfree --disable-autodetect"
   echo "Source: https://ffmpeg.org/releases/ffmpeg-${VERSION}.tar.xz"
-  echo "Source SHA256: $(sha256sum "$WORK/ffmpeg-${VERSION}.tar.xz" 2>/dev/null | awk '{print $1}' || shasum -a 256 "$WORK/ffmpeg-${VERSION}.tar.xz" | awk '{print $1}')"
-  echo "Configure: $(grep '^  --prefix' "$WORK/source/config.log" | head -1 || true)"
+  if command -v sha256sum >/dev/null 2>&1; then
+    echo "Source SHA256: $(sha256sum "$WORK/ffmpeg-${VERSION}.tar.xz" | awk '{print $1}')"
+  else
+    echo "Source SHA256: $(shasum -a 256 "$WORK/ffmpeg-${VERSION}.tar.xz" | awk '{print $1}')"
+  fi
   "$STAGE/bin/ffmpeg" -version
   "$STAGE/bin/ffmpeg" -buildconf
 } > "$STAGE/FFmpeg-build-info.txt" 2>&1
