@@ -1,8 +1,9 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0\.."
+set "APP_VERSION=1.0.0-beta.1"
 echo ==============================================
-echo Live Recorder 2.6.7 - Windows x64 build
+echo Live Recorder %APP_VERSION% - Windows x64 build
 echo ==============================================
 
 if not defined PYTHON_CMD set "PYTHON_CMD=py -3.11"
@@ -72,7 +73,7 @@ if errorlevel 1 (
 if errorlevel 1 goto :failed
 :done
 echo.
-echo Build completed. Installer: Output\LiveRecorder-Setup-2.6.7-x64.exe
+echo Build completed. Installer: Output\LiveRecorder-Setup-%APP_VERSION%-x64.exe
 pause
 exit /b 0
 
