@@ -121,7 +121,7 @@ Debian/Ubuntu 示例依赖：
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential pkg-config nasm yasm libgnutls28-dev python3.11 python3.11-venv
+sudo apt install -y build-essential pkg-config nasm yasm patchelf libgnutls28-dev python3.11 python3.11-venv
 ```
 
 另需安装 Node.js 20。然后执行：
