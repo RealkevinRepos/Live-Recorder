@@ -32,11 +32,12 @@ if not exist "%NODEDIR%\node.exe" (
 )
 
 if not exist "%INNODIR%\ISCC.exe" (
-  echo [3/3] Downloading Inno Setup 6...
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest 'https://jrsoftware.org/download.php/is.exe' -OutFile '%TOOLS%\innosetup6.exe'"
+  echo [3/3] Downloading pinned Inno Setup 6.7.4...
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; $uri='https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe'; $out='%TOOLS%\innosetup-6.7.4.exe'; for($i=1; $i -le 3; $i++){ try { Invoke-WebRequest -Uri $uri -OutFile $out; break } catch { if($i -eq 3){ throw }; Start-Sleep -Seconds (5*$i) } }; if(!(Test-Path $out) -or (Get-Item $out).Length -lt 1MB){ throw 'Inno Setup download is missing or incomplete.' }; $sig=Get-AuthenticodeSignature -FilePath $out; if($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Pyrsys B.V.'){ throw ('Inno Setup signature verification failed: ' + $sig.Status + ' / ' + $sig.SignerCertificate.Subject) }"
   if errorlevel 1 goto :failed
-  "%TOOLS%\innosetup6.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="%INNODIR%"
+  "%TOOLS%\innosetup-6.7.4.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="%INNODIR%"
   if errorlevel 1 goto :failed
+  if not exist "%INNODIR%\ISCC.exe" (echo [ERROR] Inno Setup installation did not produce ISCC.exe.& goto :failed)
 )
 
 set "PYTHON_CMD="%PYDIR%\python.exe""
