@@ -10,9 +10,11 @@
 
 ### 项目介绍
 
-Live Recorder 是一个供个人使用的本地直播流录制管理工具。它通过浏览器界面管理频道、节目单、定时任务和录制文件，并在本机运行录制服务。
+**Live Recorder — 直播流录制与管理工具**
 
-应用默认仅监听本机地址 `127.0.0.1:8088`，启动后会自动打开浏览器。它是本地 Web 管理界面，不是原生桌面播放器，也不提供云端服务。
+Live Recorder 是一款面向 IPTV 和网络直播源的录制管理工具，提供直播频道管理、录制任务管理、定时录制和录制文件管理等功能。
+
+项目重点是直接录制直播流，尽量避免不必要的转码处理，并通过图形化界面简化录制任务的配置和管理。
 
 ### 主要功能
 
@@ -26,27 +28,21 @@ Live Recorder 是一个供个人使用的本地直播流录制管理工具。它
 - 简体中文、繁体中文和英文界面。
 - 可调整录制并发、HLS 分片下载并发、缓存和日志显示数量。
 
-### 安装与平台支持
+### 在自己的平台上构建
 
-当前版本的各平台状态并不相同。Windows x64 有专用安装包构建流程；macOS 和 Linux 提供本机原生构建入口；Windows ARM64 暂无已验证的独立安装包。
+请在实际运行 Live Recorder 的操作系统和 CPU 架构上进行本机构建，使用对应平台的原生工具链，以及架构匹配的 Python、Node.js、FFmpeg 和 FFprobe。普通用户应在自己的平台上构建，不需要通过 GitHub Actions 构建。
 
 #### 1. Windows x64
 
-**方式：Windows 安装包**
+**在 Windows x64 上本机构建**
 
-1. 打开 GitHub 仓库的 [Actions](https://github.com/RealkevinRepos/Live-Recorder/actions/workflows/release.yml)。
-2. 手动运行 **Build Windows x64 test artifact** 工作流，选择 `windows-x64`。
-3. 工作流成功后，在该次运行的 Artifacts 中下载 `LiveRecorder-Windows-x64-beta.1-test`。
-4. 解压并运行 `LiveRecorder-Setup-1.0.0-beta.1-x64.exe`，按安装向导完成安装。
-5. 启动 Live Recorder，浏览器会打开 `http://127.0.0.1:8088`。
-
-工作流会在 Windows runner 上先构建固定版本的 LGPL FFmpeg/FFprobe，再打包应用。安装包只有在工作流完整成功后才可下载；Actions 测试产物不等于正式发布版。
+请在 Windows x64 上安装 Python 3.11 x64、Node.js 20 x64、MSYS2 UCRT64 工具链和 Inno Setup。先执行 `bash tools/ffmpeg/build-windows.sh` 构建固定版本的 LGPL FFmpeg/FFprobe，再在命令提示符中运行 `windows\\build-oneclick.bat`。脚本会在本机完成前端构建和应用打包，安装程序输出到 `Output\\LiveRecorder-Setup-1.0.0-beta.1-x64.exe`。
 
 #### 2. Windows ARM64
 
-**状态：暂无独立 ARM64 安装包，源码运行方式属于实验性方案。**
+**在 Windows ARM64 上本机构建**
 
-需要 Windows ARM64 原生版本的 Python 3.11、Node.js 20，以及 ARM64 版本的 FFmpeg/FFprobe。安装项目 Python 依赖并构建前端：
+请使用原生 ARM64 版本的 Windows、Python 3.11、Node.js 20，以及 ARM64 版本的 FFmpeg/FFprobe。安装项目 Python 依赖并构建前端：
 
 ```powershell
 py -3.11 -m venv .venv
@@ -63,7 +59,7 @@ $env:FFPROBE = "C:\path\to\ffprobe.exe"
 python windows\launcher.py
 ```
 
-将上面的 FFmpeg/FFprobe 路径替换为本机 ARM64 可执行文件的实际路径。当前仓库没有 Windows ARM64 FFmpeg 自动构建脚本，以上方式尚未完成平台验证。
+将上面的 FFmpeg/FFprobe 路径替换为本机 ARM64 可执行文件的实际路径。Python、Node.js 和媒体处理程序都应使用 ARM64 架构版本。
 
 #### 3. macOS Apple silicon（arm64）
 
