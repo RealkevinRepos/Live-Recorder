@@ -5,7 +5,7 @@ set "ROOT=%CD%"
 set "APP_VERSION=1.0.0-beta.1"
 set "TOOLS=%ROOT%\.tools"
 set "PYDIR=%TOOLS%\Python311"
-set "NODEDIR=%TOOLS%\node"
+set "NODEDIR=%TOOLS%\node24"
 set "INNODIR=%TOOLS%\InnoSetup"
 if not exist "%TOOLS%" mkdir "%TOOLS%"
 echo ==============================================
@@ -22,14 +22,8 @@ if not exist "%PYDIR%\python.exe" (
   if errorlevel 1 goto :failed
 )
 
-set "SYSTEM_NODE_DIR="
-for /f "delims=" %%N in ('where node.exe 2^>nul') do if not defined SYSTEM_NODE_DIR set "SYSTEM_NODE_DIR=%%~dpN"
-if defined SYSTEM_NODE_DIR set "NODEDIR=!SYSTEM_NODE_DIR!"
-if not exist "%NODEDIR%\node.exe" (
-  echo [2/3] Downloading portable Node.js 20 x64...
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest 'https://nodejs.org/dist/v20.19.5/node-v20.19.5-win-x64.zip' -OutFile '%TOOLS%\node20.zip'; Expand-Archive -Force '%TOOLS%\node20.zip' '%TOOLS%\node-unpack'; Move-Item '%TOOLS%\node-unpack\node-v20.19.5-win-x64' '%NODEDIR%'; Remove-Item '%TOOLS%\node-unpack' -Recurse -Force; Remove-Item '%TOOLS%\node20.zip' -Force"
-  if errorlevel 1 goto :failed
-)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0prepare-build-tools.ps1" -ToolsDir "%TOOLS%" -NodeDir "%NODEDIR%" -InnoDir "%INNODIR%"
+if errorlevel 1 goto :failed
 
 if not exist "%INNODIR%\ISCC.exe" (
   echo [3/3] Downloading pinned Inno Setup 6.7.4...
