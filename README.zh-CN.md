@@ -16,17 +16,16 @@ Live Recorder 是一款面向 IPTV 和网络直播源的录制管理工具，提
 
 项目重点是直接录制直播流，尽量避免不必要的转码处理，并通过图形化界面简化录制任务的配置和管理。
 
-### 主要功能
+### 核心功能
 
-- 管理直播频道、频道分组、播放地址和台标。
-- 导入、导出 M3U 频道列表。
-- 管理节目单（EPG），查看节目并安排定时录制。
-- 管理即时录制和定时录制任务，查看运行状态与日志。
-- 浏览、播放和管理已录制的文件。
-- 支持 RTSP、HTTP/HTTPS 和 HLS/M3U8 等直播输入协议；实际可用性取决于源站和 FFmpeg 支持情况。
-- HLS/M3U8 使用分片下载与顺序写入；其他协议由 FFmpeg 处理。录制过程以流复制/原始数据保存为主，不进行视频转码。
-- 简体中文、繁体中文和英文界面。
-- 可调整录制并发、HLS 分片下载并发、缓存和日志显示数量。
+Live Recorder 的核心是**直接录制直播流，而不是对视频进行转码**。重点功能包括：
+
+- **直播流直录，尽量减少处理开销**：不对视频重新编码，减少不必要的 CPU 占用和画质损失。
+- **专门的 HLS/M3U8 分片录制机制**：下载直播分片并按顺序写入；RTSP、HTTP/HTTPS 等输入由 FFmpeg 处理，实际支持情况取决于直播源兼容性。
+- **完整的录制管理流程**：在同一界面管理频道、分组和 M3U 导入，浏览 EPG 节目并安排定时录制，查看任务状态与日志，以及管理录制文件。
+- **可调节的录制参数**：支持配置录制任务并发、HLS 分片下载并发、缓存限制和日志显示数量。
+- **多语言界面**：支持简体中文、繁体中文和英文。
+
 
 ### 运行截图
 
@@ -40,13 +39,13 @@ Live Recorder 是一款面向 IPTV 和网络直播源的录制管理工具，提
 
 **在 Windows x64 上本机构建**
 
-请在 Windows x64 上安装 Python 3.11 x64、Node.js 20 x64、MSYS2 UCRT64 工具链和 Inno Setup。先执行 `bash tools/ffmpeg/build-windows.sh` 构建固定版本的 LGPL FFmpeg/FFprobe，再在命令提示符中运行 `windows\\build-oneclick.bat`。脚本会在本机完成前端构建和应用打包，安装程序输出到 `Output\\LiveRecorder-Setup-1.0.0-beta.1-x64.exe`。
+请在 Windows x64 上安装 Python 3.11 x64、Node.js 24 x64、MSYS2 UCRT64 工具链和 Inno Setup。先执行 `bash tools/ffmpeg/build-windows.sh` 构建固定版本的 LGPL FFmpeg/FFprobe，再在命令提示符中运行 `windows\\build-oneclick.bat`。脚本会在本机完成前端构建和应用打包，安装程序输出到 `Output\\LiveRecorder-Setup-1.0.0-beta.1-x64.exe`。
 
 #### 2. Windows ARM64
 
 **在 Windows ARM64 上本机构建**
 
-请使用原生 ARM64 版本的 Windows、Python 3.11、Node.js 20，以及 ARM64 版本的 FFmpeg/FFprobe。安装项目 Python 依赖并构建前端：
+请使用原生 ARM64 版本的 Windows、Python 3.11、Node.js 24，以及 ARM64 版本的 FFmpeg/FFprobe。安装项目 Python 依赖并构建前端：
 
 ```powershell
 py -3.11 -m venv .venv
@@ -69,7 +68,7 @@ python windows\launcher.py
 
 **方式：在 Apple silicon Mac 上本机构建**
 
-前置条件：Xcode Command Line Tools、Homebrew、Python 3.11、Node.js 20，以及 FFmpeg 构建工具依赖。
+前置条件：Xcode Command Line Tools、Homebrew、Python 3.11、Node.js 24，以及 FFmpeg 构建工具依赖。
 
 ```bash
 xcode-select --install
@@ -93,7 +92,7 @@ python tools/build-native.py
 
 **方式：在 Intel Mac 上本机构建**
 
-需要 Intel 原生的 Python 3.11、Node.js 20、Xcode Command Line Tools、Homebrew 和以下工具：
+需要 Intel 原生的 Python 3.11、Node.js 24、Xcode Command Line Tools、Homebrew 和以下工具：
 
 ```bash
 xcode-select --install
@@ -124,7 +123,7 @@ sudo apt update
 sudo apt install -y build-essential pkg-config nasm yasm patchelf libgnutls28-dev python3.11 python3.11-venv
 ```
 
-另需安装 Node.js 20。然后执行：
+另需安装 Node.js 24。然后执行：
 
 ```bash
 python3.11 -m venv .venv
@@ -146,7 +145,7 @@ python tools/build-native.py
 
 **方式：在 ARM64 Linux 机器上本机构建**
 
-请在原生 ARM64 Linux 环境安装 Python 3.11、Node.js 20、编译工具链、pkg-config、NASM/YASM 和 GnuTLS 开发包。Debian/Ubuntu 示例：
+请在原生 ARM64 Linux 环境安装 Python 3.11、Node.js 24、编译工具链、pkg-config、NASM/YASM 和 GnuTLS 开发包。Debian/Ubuntu 示例：
 
 ```bash
 sudo apt update

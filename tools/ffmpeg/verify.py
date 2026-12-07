@@ -36,14 +36,17 @@ def main() -> int:
     probe_version = run(ffprobe, "-version")
     if f"ffprobe version {VERSION}" not in probe_version:
         raise SystemExit(f"Unexpected FFprobe version; expected {VERSION}")
-    license_text = run(ffmpeg, "-L").lower()
-    if "lgpl" not in license_text:
-        raise SystemExit("FFmpeg -L output does not identify LGPL")
+    # FFmpeg's -L output is not a reliable machine-readable license identifier
+    # across platforms/build configurations. Validate the actual configure
+    # policy instead: explicitly disable GPL/nonfree and reject enabled flags.
     buildconf = run(ffmpeg, "-buildconf").lower()
     if "--enable-gpl" in buildconf or "--enable-nonfree" in buildconf:
         raise SystemExit("GPL/nonfree configure option detected")
     if "--disable-gpl" not in buildconf or "--disable-nonfree" not in buildconf:
         raise SystemExit("Explicit --disable-gpl and --disable-nonfree flags are required")
+    build_info = info.read_text(encoding="utf-8", errors="replace").lower()
+    if "lgpl-only" not in build_info or "--disable-gpl" not in build_info or "--disable-nonfree" not in build_info:
+        raise SystemExit("FFmpeg build metadata does not record the required LGPL-only configure policy")
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     print(f"PASS target={target} version={VERSION} source_sha256={digest}")
     print("NOTE: this check does not audit transitive library licenses or replace legal review.")

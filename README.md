@@ -18,17 +18,16 @@ It provides a graphical interface for managing channels, recording tasks, schedu
 
 The project focuses on direct stream recording while avoiding unnecessary transcoding, with an emphasis on usability, configurable recording tasks, and straightforward management.
 
-### Features
+### Core capabilities
 
-- Manage live channels, channel groups, stream URLs, and logos.
-- Import and export M3U channel lists.
-- Manage EPG data, browse programmes, and schedule recordings.
-- Manage instant and scheduled recordings, including task status and logs.
-- Browse, play, and manage recorded files.
-- Accept RTSP, HTTP/HTTPS, and HLS/M3U8 inputs, subject to source compatibility and FFmpeg support.
-- Download and write HLS/M3U8 segments in sequence; other input protocols are handled by FFmpeg. Recording is designed around stream copy/raw data capture rather than video transcoding.
-- Simplified Chinese, Traditional Chinese, and English UI.
-- Configurable recording concurrency, HLS segment-download concurrency, buffering limits, and log display limits.
+Live Recorder is built around **direct live-stream capture, not video transcoding**. Its key capabilities are:
+
+- **Direct recording with minimal processing** — captures the incoming stream without re-encoding the video, helping avoid unnecessary CPU load and quality loss.
+- **Dedicated HLS/M3U8 segment handling** — downloads live segments and writes them in sequence; RTSP and HTTP/HTTPS inputs are handled through FFmpeg, subject to source compatibility.
+- **An integrated recording workflow** — manage channels and groups, import M3U playlists, browse EPG programmes, schedule recordings, monitor tasks and logs, and manage recorded files from one interface.
+- **Configurable recording engine** — adjust task concurrency, HLS download concurrency, buffering limits, and log display limits.
+- **Multilingual interface** — Simplified Chinese, Traditional Chinese, and English.
+
 
 ### Screenshots
 
@@ -42,13 +41,13 @@ Build the application on the operating system and CPU architecture where you pla
 
 **Build natively on Windows x64**
 
-Build natively on Windows x64 using Python 3.11 x64, Node.js 20 x64, the MSYS2 UCRT64 toolchain, and Inno Setup. First build the pinned LGPL FFmpeg/FFprobe bundle with `bash tools/ffmpeg/build-windows.sh`, then run `windows\\build-oneclick.bat` from Command Prompt. The script builds the frontend and packages the application locally. The installer is written to `Output\\LiveRecorder-Setup-1.0.0-beta.1-x64.exe`.
+Build natively on Windows x64 using Python 3.11 x64, Node.js 24 x64, the MSYS2 UCRT64 toolchain, and Inno Setup. First build the pinned LGPL FFmpeg/FFprobe bundle with `bash tools/ffmpeg/build-windows.sh`, then run `windows\\build-oneclick.bat` from Command Prompt. The script builds the frontend and packages the application locally. The installer is written to `Output\\LiveRecorder-Setup-1.0.0-beta.1-x64.exe`.
 
 #### 2. Windows ARM64
 
 **Build natively on Windows ARM64.**
 
-Use native ARM64 versions of Windows, Python 3.11, Node.js 20, FFmpeg, and FFprobe. Install the Python requirements and build the frontend:
+Use native ARM64 versions of Windows, Python 3.11, Node.js 24, FFmpeg, and FFprobe. Install the Python requirements and build the frontend:
 
 ```powershell
 py -3.11 -m venv .venv
@@ -71,7 +70,7 @@ Replace the executable paths with the native ARM64 FFmpeg/FFprobe locations on y
 
 **Method: Build natively on an Apple silicon Mac**
 
-Prerequisites: Xcode Command Line Tools, Homebrew, Python 3.11, Node.js 20, and the FFmpeg build dependencies.
+Prerequisites: Xcode Command Line Tools, Homebrew, Python 3.11, Node.js 24, and the FFmpeg build dependencies.
 
 ```bash
 xcode-select --install
@@ -95,7 +94,7 @@ The build directory is `dist/LiveRecorder`. The archive is `dist/LiveRecorder-da
 
 **Method: Build natively on an Intel Mac**
 
-Use native x86_64 versions of Python 3.11 and Node.js 20, and install Xcode Command Line Tools, Homebrew, and the required tools:
+Use native x86_64 versions of Python 3.11 and Node.js 24, and install Xcode Command Line Tools, Homebrew, and the required tools:
 
 ```bash
 xcode-select --install
@@ -126,7 +125,7 @@ sudo apt update
 sudo apt install -y build-essential pkg-config nasm yasm libgnutls28-dev python3.11 python3.11-venv
 ```
 
-Install Node.js 20 as well, then run:
+Install Node.js 24 as well, then run:
 
 ```bash
 python3.11 -m venv .venv
@@ -148,7 +147,7 @@ The resulting archive is `dist/LiveRecorder-linux-x86_64.tar.gz`. On other distr
 
 **Method: Build natively on an ARM64 Linux machine**
 
-Install native ARM64 builds of Python 3.11 and Node.js 20, plus a compiler toolchain, pkg-config, NASM/YASM, and GnuTLS development headers. Debian/Ubuntu example:
+Install native ARM64 builds of Python 3.11 and Node.js 24, plus a compiler toolchain, pkg-config, NASM/YASM, and GnuTLS development headers. Debian/Ubuntu example:
 
 ```bash
 sudo apt update
