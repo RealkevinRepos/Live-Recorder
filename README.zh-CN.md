@@ -28,6 +28,10 @@ Live Recorder 是一款面向 IPTV 和网络直播源的录制管理工具，提
 - 简体中文、繁体中文和英文界面。
 - 可调整录制并发、HLS 分片下载并发、缓存和日志显示数量。
 
+### 运行截图
+
+![Live Recorder 主界面](docs/images/main-interface.webp)
+
 ### 在自己的平台上构建
 
 请在实际运行 Live Recorder 的操作系统和 CPU 架构上进行本机构建，使用对应平台的原生工具链，以及架构匹配的 Python、Node.js、FFmpeg 和 FFprobe。普通用户应在自己的平台上构建，不需要通过 GitHub Actions 构建。

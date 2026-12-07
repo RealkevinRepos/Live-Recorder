@@ -30,13 +30,17 @@ The project focuses on direct stream recording while avoiding unnecessary transc
 - Simplified Chinese, Traditional Chinese, and English UI.
 - Configurable recording concurrency, HLS segment-download concurrency, buffering limits, and log display limits.
 
+### Screenshots
+
+![Live Recorder main interface](docs/images/main-interface.webp)
+
 ### Build on your own platform
 
 Build the application on the operating system and CPU architecture where you plan to run it. Use native toolchains and matching Python, Node.js, FFmpeg, and FFprobe binaries. End users should build locally on their own platform rather than using GitHub Actions.
 
 #### 1. Windows x64
 
-**Method: Windows installer**
+**Build natively on Windows x64**
 
 Build natively on Windows x64 using Python 3.11 x64, Node.js 20 x64, the MSYS2 UCRT64 toolchain, and Inno Setup. First build the pinned LGPL FFmpeg/FFprobe bundle with `bash tools/ffmpeg/build-windows.sh`, then run `windows\\build-oneclick.bat` from Command Prompt. The script builds the frontend and packages the application locally. The installer is written to `Output\\LiveRecorder-Setup-1.0.0-beta.1-x64.exe`.
 
