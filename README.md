@@ -179,8 +179,7 @@ The resulting archive is `dist/LiveRecorder-linux-aarch64.tar.gz`. Build on nati
 
 ### Version and validation
 
-The current version is **1.0.0-beta.1**. Each platform package must be built and tested on its target operating system and CPU architecture. Passing CI, completing a build, and confirming reliable real-world recording are separate validation stages. Platforms that have not completed those steps must not be described as released or verified.
-
+The current version is **1.0.0-beta.1**. Each platform package must be built and tested on its target operating system and CPU architecture. Passing CI, completing a build, and confirming reliable real-world recording are separate validation stages.
 ### License
 
 The original Live Recorder project code is licensed under GNU LGPL v3.0 only (`LGPL-3.0-only`). FFmpeg and other third-party dependencies remain under their respective licenses. See `LICENSE`, `COPYING.LESSER`, `COPYING`, and `THIRD_PARTY_NOTICES.md`.
