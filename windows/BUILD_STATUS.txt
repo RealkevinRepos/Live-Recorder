@@ -1,0 +1,11 @@
+Package status: Live Recorder 2.6.7 Windows x64 build kit prepared.
+
+The current GitHub Actions workflow is manual and builds Windows x64 only. Windows ARM64 is not included because the current FFmpeg build and launcher scripts target x64.
+
+Recommended: run windows\build-oneclick.bat on Windows 10/11 x64. It downloads Python 3.11 x64, Node.js 20 x64, and Inno Setup 6 into the project-local .tools directory, then builds the installer. Internet access is required for initial setup.
+
+Alternative: install Python 3.11 x64, Node.js 20+, and Inno Setup 6 yourself, then run windows\build.bat. A verified project-built LGPL FFmpeg/FFprobe bundle must be staged under third_party\ffmpeg\windows-x64.
+
+Expected output: Output\LiveRecorder-Setup-2.6.7-x64.exe
+
+The Windows PE executable and installer have not yet been built or tested in this preparation environment. The GitHub Actions Windows runner must complete the build before the artifact can be called tested.

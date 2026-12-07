@@ -1,0 +1,25 @@
+services:
+  live-recorder:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: live-recorder:2.6.7
+    container_name: live-recorder
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+    environment:
+      TZ: Asia/Shanghai
+      DATA_DIR: /data
+      RECORD_DIR: /recordings
+      MAX_CONCURRENT: "0"
+      MAX_RESTARTS: "20"
+      LIVE_IDLE_TIMEOUT: "120"
+      FFMPEG: /usr/bin/ffmpeg
+      FFPROBE: /usr/bin/ffprobe
+      LIVERECORDER_PORT: "8088"
+      LOG_LEVEL: INFO
+    volumes:
+      - /volume1/docker/live-recorder/data:/data
+      - /volume1/LiveRecordings:/recordings
