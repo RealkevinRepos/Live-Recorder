@@ -28,7 +28,6 @@ $msysRoot = (Resolve-Path -LiteralPath $msysRoot).Path
 $bash = Join-Path $msysRoot "usr\bin\bash.exe"
 $cygpath = Join-Path $msysRoot "usr\bin\cygpath.exe"
 if (-not (Test-Path $bash) -or -not (Test-Path $cygpath)) { throw "MSYS2 is incomplete under '$msysRoot'. Repair or reinstall MSYS2." }
-if (-not (Test-Path (Join-Path $msysRoot "ucrt64\bin\gcc.exe"))) { throw "MSYS2 UCRT64 toolchain is missing. Install the UCRT64 toolchain from the MSYS2 UCRT64 terminal, then rerun." }
 
 $env:MSYSTEM = "UCRT64"
 $env:CHERE_INVOKING = "1"
@@ -38,9 +37,10 @@ $rootPosix = (& $cygpath -u $ProjectRoot | Select-Object -Last 1).Trim()
 if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($rootPosix)) { throw "Could not convert the project directory to an MSYS2 path." }
 $env:LR_PROJECT_ROOT = $rootPosix
 
-Write-Host "[FFmpeg] Installing required MSYS2 UCRT64 build packages..."
+Write-Host "[FFmpeg] Installing required MSYS2 UCRT64 compiler and build packages..."
 & $bash -lc "pacman -S --needed --noconfirm base-devel mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-nasm mingw-w64-ucrt-x86_64-yasm mingw-w64-ucrt-x86_64-pkgconf"
 if ($LASTEXITCODE -ne 0) { throw "MSYS2 dependency installation failed. Open the MSYS2 UCRT64 terminal, run 'pacman -Syu', restart it if requested, then rerun this build." }
+if (-not (Test-Path (Join-Path $msysRoot "ucrt64\bin\gcc.exe"))) { throw "MSYS2 package installation completed but UCRT64 gcc.exe is still missing." }
 
 Write-Host "[FFmpeg] Building pinned LGPL FFmpeg source for Windows x64. This can take some time..."
 & $bash -lc 'cd "$LR_PROJECT_ROOT" && export PATH=/ucrt64/bin:/usr/bin:$PATH && bash tools/ffmpeg/build-windows.sh'
