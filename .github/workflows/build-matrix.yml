@@ -88,8 +88,12 @@ jobs:
           python tools/build-native.py
           test -s dist/LiveRecorder-darwin-arm64.zip
           test -x dist/LiveRecorder/LiveRecorder
-          dist/LiveRecorder/vendor/ffmpeg/bin/ffmpeg -version
-          dist/LiveRecorder/vendor/ffmpeg/bin/ffprobe -version
+          FFMPEG_PATH="$(find dist/LiveRecorder -type f -path '*/vendor/ffmpeg/bin/ffmpeg' -print -quit)"
+          FFPROBE_PATH="$(find dist/LiveRecorder -type f -path '*/vendor/ffmpeg/bin/ffprobe' -print -quit)"
+          test -n "$FFMPEG_PATH"
+          test -n "$FFPROBE_PATH"
+          "$FFMPEG_PATH" -version
+          "$FFPROBE_PATH" -version
       - uses: actions/upload-artifact@v5
         with:
           name: LiveRecorder-macOS-arm64
@@ -136,8 +140,12 @@ jobs:
           python tools/build-native.py
           test -s dist/LiveRecorder-linux-x86_64.tar.gz
           test -x dist/LiveRecorder/LiveRecorder
-          dist/LiveRecorder/vendor/ffmpeg/bin/ffmpeg -version
-          dist/LiveRecorder/vendor/ffmpeg/bin/ffprobe -version
+          FFMPEG_PATH="$(find dist/LiveRecorder -type f -path '*/vendor/ffmpeg/bin/ffmpeg' -print -quit)"
+          FFPROBE_PATH="$(find dist/LiveRecorder -type f -path '*/vendor/ffmpeg/bin/ffprobe' -print -quit)"
+          test -n "$FFMPEG_PATH"
+          test -n "$FFPROBE_PATH"
+          "$FFMPEG_PATH" -version
+          "$FFPROBE_PATH" -version
       - uses: actions/upload-artifact@v5
         with:
           name: LiveRecorder-Linux-x64
