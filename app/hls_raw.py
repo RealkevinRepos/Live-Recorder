@@ -255,6 +255,9 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
     last_playlist = None
     last_gap_report = None
     downloading = set()
+    waiting_for_buffer = set()
+    pending_slot_waits = 0
+    queue_backpressure_events = 0
     failed_segments = 0
     lost_segments = 0
     last_error = None
@@ -273,6 +276,9 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
             status=status,
             workers=worker_count,
             active_downloads=len(downloading),
+            buffer_waiting_workers=len(waiting_for_buffer),
+            pending_slot_waits=pending_slot_waits,
+            queue_backpressure_events=queue_backpressure_events,
             queue_size=queue.qsize(),
             queued_segments=queue.qsize(),
             pending_segments=len(pending_reserved),
@@ -310,7 +316,11 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                 return
             if pause_event is not None:
                 await pause_event.wait()
+            if getattr(_GLOBAL_PAYLOAD_SLOTS, "_value", 0) <= 0:
+                waiting_for_buffer.add(segment.seq)
+                refresh_monitor()
             await _GLOBAL_PAYLOAD_SLOTS.acquire()
+            waiting_for_buffer.discard(segment.seq)
             payload_reserved.add(segment.seq)
             downloading.add(segment.seq)
             refresh_monitor()
@@ -354,6 +364,7 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
     workers = [asyncio.create_task(fetch_worker(i + 1)) for i in range(worker_count)]
 
     async def enqueue_segment(segment):
+        nonlocal pending_slot_waits, queue_backpressure_events
         if segment.seq in downloaded or segment.seq in scheduled:
             return False
         if segment.seq in results:
@@ -362,11 +373,15 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
         if batch_failures.get(segment.seq, 0) >= max_batches_per_segment:
             return False
         if queue.full() or len(results) >= max_buffered_results:
+            queue_backpressure_events += 1
+            refresh_monitor()
             return False
         if segment.seq not in pending_reserved:
             try:
                 await asyncio.wait_for(_GLOBAL_PENDING_SLOTS.acquire(), timeout=0.01)
             except asyncio.TimeoutError:
+                pending_slot_waits += 1
+                refresh_monitor()
                 return False
             pending_reserved.add(segment.seq)
         segment_meta[segment.seq] = segment
