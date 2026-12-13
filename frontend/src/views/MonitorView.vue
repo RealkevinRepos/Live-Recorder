@@ -90,6 +90,9 @@
         <el-table-column :label="t('播放列表序号')" min-width="140">
           <template #default="{row}">{{ row.playlist_min_seq ?? '—' }} – {{ row.playlist_max_seq ?? '—' }}</template>
         </el-table-column>
+        <el-table-column :label="t('恢复次数')" width="90">
+          <template #default="{row}">{{ row.playlist_recoveries || 0 }}</template>
+        </el-table-column>
         <el-table-column :label="t('最近错误')" min-width="190" show-overflow-tooltip>
           <template #default="{row}"><span :class="row.last_error?'monitor-warning':'monitor-muted'">{{ row.last_error || '—' }}</span></template>
         </el-table-column>
