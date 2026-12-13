@@ -37,7 +37,7 @@ class MonitoringTests(unittest.TestCase):
         self.assertEqual(get_hls_states(), [])
 
     def test_monitor_log_is_jsonl_and_date_indexed(self):
-        append_monitor_log("snapshot", {"active_recordings": 1})
+        append_monitor_log("snapshot", {"active_recordings": 1, "channel": "央视综合"})
         dates = list_monitor_log_dates()
         self.assertEqual(len(dates), 1)
         path = monitor_log_path(dates[0])
@@ -45,6 +45,7 @@ class MonitoringTests(unittest.TestCase):
         self.assertEqual(len(entries), 1)
         self.assertEqual(entries[0]["type"], "snapshot")
         self.assertEqual(entries[0]["data"]["active_recordings"], 1)
+        self.assertEqual(entries[0]["data"]["channel"], "央视综合")
 
     def test_invalid_log_date_is_rejected(self):
         with self.assertRaises(ValueError):
