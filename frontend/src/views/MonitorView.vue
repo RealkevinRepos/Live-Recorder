@@ -119,6 +119,7 @@ const logDates = ref([])
 const selectedDate = ref(localDate())
 const lastUpdated = ref('')
 let pollHandle = null
+let datesPollHandle = null
 
 const summary = computed(() => snapshot.value.summary || {})
 const recordings = computed(() => snapshot.value.recordings || [])
@@ -179,8 +180,10 @@ onMounted(() => {
   refresh()
   loadLogDates()
   pollHandle = window.setInterval(refresh, 2000)
+  datesPollHandle = window.setInterval(loadLogDates, 30000)
 })
 onBeforeUnmount(() => {
   if (pollHandle !== null) window.clearInterval(pollHandle)
+  if (datesPollHandle !== null) window.clearInterval(datesPollHandle)
 })
 </script>
