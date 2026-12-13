@@ -925,18 +925,18 @@ async def monitor_log_loop():
             if signature != last_signature:
                 if last_signature is not None or recordings:
                     append_monitor_log("state_change", {
-                    "active_recordings": [
-                        {"recording_id": item["recording_id"], "channel": item["channel"], "status": item["status"], "engine": item["engine"]}
-                        for item in recordings
-                    ],
-                    "hls_channels": [
-                        {"recording_id": item.get("recording_id"), "channel": item.get("channel"),
-                         "playlist_failures": item.get("playlist_failures"), "failed_segments": item.get("failed_segments"),
-                         "lost_segments": item.get("lost_segments"), "buffer_waiting_workers": item.get("buffer_waiting_workers"),
-                         "pending_slot_waits": item.get("pending_slot_waits"), "queue_backpressure_events": item.get("queue_backpressure_events"),
-                         "last_error": item.get("last_error")}
-                        for item in hls_channels
-                    ],
+                        "active_recordings": [
+                            {"recording_id": item["recording_id"], "channel": item["channel"], "status": item["status"], "engine": item["engine"]}
+                            for item in recordings
+                        ],
+                        "hls_channels": [
+                            {"recording_id": item.get("recording_id"), "channel": item.get("channel"),
+                             "playlist_failures": item.get("playlist_failures"), "failed_segments": item.get("failed_segments"),
+                             "lost_segments": item.get("lost_segments"), "buffer_waiting_workers": item.get("buffer_waiting_workers"),
+                             "pending_slot_waits": item.get("pending_slot_waits"), "queue_backpressure_events": item.get("queue_backpressure_events"),
+                             "last_error": item.get("last_error")}
+                            for item in hls_channels
+                        ],
                     })
                 last_signature = signature
             if recordings and time.time() - last_snapshot >= 60:
