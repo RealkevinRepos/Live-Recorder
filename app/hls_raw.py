@@ -301,6 +301,9 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
             global_payload_reserved_mb=payload_used * 128,
             global_pending_slots_used=pending_used,
             global_pending_slots_limit=_GLOBAL_PENDING_LIMIT,
+            global_buffer_full=payload_used >= _GLOBAL_PAYLOAD_LIMIT,
+            global_pending_full=pending_used >= _GLOBAL_PENDING_LIMIT,
+            queue_backpressure_active=queue.full() or len(results) >= max_buffered_results,
             queue_limit=max_queued,
             updated_epoch=time.time(),
         )
