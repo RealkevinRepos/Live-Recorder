@@ -1,4 +1,4 @@
-Live Recorder 1.0.0-beta.1 - Windows x64 build kit
+Live Recorder 1.0.0-beta.2 - Windows x64 build kit
 
 This repository contains the application source and a Windows x64 build kit, not a prebuilt Setup.exe. The current target is Windows 10/11 x64.
 
