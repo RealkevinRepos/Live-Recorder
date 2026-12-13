@@ -8,7 +8,7 @@
         <el-descriptions-item :label="t('正在录制')">{{health.running??'—'}}</el-descriptions-item>
         <el-descriptions-item label="FFmpeg">{{health.engines?.ffmpeg?t('可用'):t('不可用')}}</el-descriptions-item>
         <el-descriptions-item label="FFprobe">{{health.engines?.ffprobe?t('可用'):t('不可用')}}</el-descriptions-item>
-        <el-descriptions-item :label="t('最大并发')">{{health.max_concurrent??'不限'}}</el-descriptions-item>
+        <el-descriptions-item :label="t('最大并发')">{{health.max_concurrent??t('不限')}}</el-descriptions-item>
       </el-descriptions>
     </el-card>
     <el-card shadow="never">
