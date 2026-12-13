@@ -41,164 +41,173 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  windows-arm64:
-    name: Windows ARM64
-    runs-on: windows-11-arm
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            target: windows-x64
+            runner: windows-2025
+            os: windows
+            architecture: x64
+            msystem: MINGW64
+            packages: base-devel mingw-w64-x86_64-toolchain mingw-w64-x86_64-pkgconf
+            ffmpeg_script: tools/ffmpeg/build-windows-x64.sh
+            shell: msys2 {0}
+            artifact: LiveRecorder-Windows-x64
+            artifact_path: |
+              Output/LiveRecorder-Setup-1.0.0-beta.2-x64.exe
+              Output/LiveRecorder-Windows-x64-portable.zip
+          - name: Windows ARM64
+            target: windows-arm64
+            runner: windows-11-arm
+            os: windows
+            architecture: arm64
+            msystem: CLANGARM64
+            packages: base-devel mingw-w64-clang-aarch64-toolchain mingw-w64-clang-aarch64-pkgconf
+            ffmpeg_script: tools/ffmpeg/build-windows-arm64.sh
+            shell: msys2 {0}
+            artifact: LiveRecorder-Windows-arm64
+            artifact_path: |
+              Output/LiveRecorder-Setup-1.0.0-beta.2-arm64.exe
+              Output/LiveRecorder-Windows-arm64-portable.zip
+          - name: macOS Intel x64
+            target: macos-x64
+            runner: macos-15-intel
+            os: macos
+            architecture: x64
+            shell: bash
+            artifact: LiveRecorder-macOS-x64
+            artifact_path: dist/LiveRecorder-darwin-x86_64.zip
+          - name: macOS Apple Silicon ARM64
+            target: macos-arm64
+            runner: macos-15
+            os: macos
+            architecture: arm64
+            shell: bash
+            artifact: LiveRecorder-macOS-arm64
+            artifact_path: dist/LiveRecorder-darwin-arm64.zip
+          - name: Linux x64
+            target: linux-x64
+            runner: ubuntu-24.04
+            os: linux
+            architecture: x64
+            shell: bash
+            artifact: LiveRecorder-Linux-x64
+            artifact_path: dist/LiveRecorder-linux-x86_64.tar.gz
+          - name: Linux ARM64
+            target: linux-arm64
+            runner: ubuntu-24.04-arm
+            os: linux
+            architecture: arm64
+            shell: bash
+            artifact: LiveRecorder-Linux-arm64
+            artifact_path: dist/LiveRecorder-linux-aarch64.tar.gz
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
-      - uses: msys2/setup-msys2@66cd2cce69caa17b53920067426061ca1de3a884
+      - name: Verify runner architecture
+        shell: bash
+        run: |
+          case "${{ matrix.target }}" in
+            windows-x64|macos-x64|linux-x64) test "$(uname -m)" = "x86_64" ;;
+            windows-arm64) test "$(uname -m)" = "ARM64" -o "$(uname -m)" = "aarch64" ;;
+            macos-arm64) test "$(uname -m)" = "arm64" ;;
+            linux-arm64) test "$(uname -m)" = "aarch64" ;;
+          esac
+      - name: Set up MSYS2
+        if: matrix.os == 'windows'
+        uses: msys2/setup-msys2@66cd2cce69caa17b53920067426061ca1de3a884
         with:
-          msystem: CLANGARM64
+          msystem: ${{ matrix.msystem }}
           path-type: inherit
           update: true
-          install: >-
-            base-devel
-            mingw-w64-clang-aarch64-toolchain
-            mingw-w64-clang-aarch64-nasm
-            mingw-w64-clang-aarch64-yasm
-            mingw-w64-clang-aarch64-pkgconf
+          install: ${{ matrix.packages }}
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-          architecture: arm64
+          architecture: ${{ matrix.architecture }}
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
-          architecture: arm64
-      - name: Build pinned LGPL FFmpeg
-        shell: msys2 {0}
-        run: bash tools/ffmpeg/build-windows-arm64.sh
-      - name: Install pinned Inno Setup
+          architecture: ${{ matrix.architecture }}
+      - name: Install native dependencies
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config nasm yasm patchelf libgnutls28-dev
+      - name: Install macOS assembler
+        if: matrix.os == 'macos'
+        run: brew install nasm
+      - name: Install Python build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r windows/requirements-build.txt
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Build and verify LGPL FFmpeg
+        shell: ${{ matrix.shell }}
+        run: |
+          if [[ "${{ matrix.os }}" == "linux" ]]; then export BUILD_JOBS=2; else export BUILD_JOBS=3; fi
+          bash "${{ matrix.ffmpeg_script || format('tools/ffmpeg/build-unix.sh {0}', matrix.target) }}"
+      - name: Install Inno Setup
+        if: matrix.target == 'windows-x64'
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { throw "Inno Setup compiler missing." }
+      - name: Install Inno Setup ARM64
+        if: matrix.target == 'windows-arm64'
         shell: pwsh
         run: |
           $installer = Join-Path $env:RUNNER_TEMP "innosetup-6.7.4.exe"
           Invoke-WebRequest -Uri "https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe" -OutFile $installer
-          if ((Get-Item $installer).Length -lt 1MB) { throw "Inno Setup installer is incomplete." }
+          if ((Get-Item $installer).Length -lt 1MB) { throw "Installer download incomplete." }
           $signature = Get-AuthenticodeSignature -FilePath $installer
-          if ($signature.Status -ne "Valid") { throw "Inno Setup signature invalid: $($signature.Status)" }
-          if ($signature.SignerCertificate.Subject -notmatch "Pyrsys B\.V\.") { throw "Unexpected Inno Setup signer: $($signature.SignerCertificate.Subject)" }
+          if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "Pyrsys B\.V\.") { throw "Inno Setup signature verification failed." }
           $process = Start-Process -FilePath $installer -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=C:\InnoSetup" -Wait -PassThru
-          if ($process.ExitCode -ne 0) { throw "Inno Setup installation failed: $($process.ExitCode)" }
-          if (-not (Test-Path "C:\InnoSetup\ISCC.exe")) { throw "ISCC.exe was not installed." }
-      - name: Build Windows ARM64 packages
+          if ($process.ExitCode -ne 0 -or -not (Test-Path "C:\InnoSetup\ISCC.exe")) { throw "Inno Setup installation failed." }
+      - name: Package Windows x64
+        if: matrix.target == 'windows-x64'
+        shell: cmd
+        run: windows\build.bat
+      - name: Package Windows ARM64
+        if: matrix.target == 'windows-arm64'
         shell: cmd
         run: windows\build-arm64.bat
-      - name: Verify Windows ARM64 packages
+      - name: Package macOS and Linux
+        if: matrix.os == 'macos' || matrix.os == 'linux'
+        run: |
+          python tools/build-native.py
+          find dist -maxdepth 2 -type f -print
+      - name: Verify Windows x64 packages
+        if: matrix.target == 'windows-x64'
         shell: pwsh
         run: |
-          $installer = Get-Item "Output/LiveRecorder-Setup-1.0.0-beta.2-arm64.exe"
-          $portable = Get-Item "Output/LiveRecorder-Windows-arm64-portable.zip"
-          if ($installer.Length -lt 1MB) { throw "Windows ARM64 installer is missing or unexpectedly small." }
-          if ($portable.Length -lt 1MB) { throw "Windows ARM64 portable package is missing or unexpectedly small." }
+          if ((Get-Item "Output/LiveRecorder-Setup-1.0.0-beta.2-x64.exe").Length -lt 1MB) { throw "Installer missing or too small." }
+          if ((Get-Item "Output/LiveRecorder-Windows-x64-portable.zip").Length -lt 1MB) { throw "Portable package missing or too small." }
+      - name: Verify Windows ARM64 packages
+        if: matrix.target == 'windows-arm64'
+        shell: pwsh
+        run: |
+          if ((Get-Item "Output/LiveRecorder-Setup-1.0.0-beta.2-arm64.exe").Length -lt 1MB) { throw "Installer missing or too small." }
+          if ((Get-Item "Output/LiveRecorder-Windows-arm64-portable.zip").Length -lt 1MB) { throw "Portable package missing or too small." }
       - uses: actions/upload-artifact@v5
         with:
-          name: LiveRecorder-Windows-arm64
-          path: |
-            Output/LiveRecorder-Setup-1.0.0-beta.2-arm64.exe
-            Output/LiveRecorder-Windows-arm64-portable.zip
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact_path }}
           if-no-files-found: error
           retention-days: 14
 
-  macos-x64:
-    name: macOS Intel x64
-    runs-on: macos-15-intel
-    steps:
-      - uses: actions/checkout@v5
-      - name: Verify Intel runner
-        run: test "$(uname -m)" = "x86_64"
-      - name: Install native dependencies
-        run: brew install gnutls nasm pkg-config
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-      - name: Install Python build dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r windows/requirements-build.txt
-      - name: Build frontend
-        working-directory: frontend
-        run: |
-          npm install --no-audit --no-fund
-          npm run build
-      - name: Build and verify LGPL FFmpeg
-        run: BUILD_JOBS=3 bash tools/ffmpeg/build-unix.sh macos-x64
-      - name: Package macOS Intel application
-        run: |
-          python tools/build-native.py
-          test -s dist/LiveRecorder-darwin-x86_64.zip
-          test -d "dist/LiveRecorder.app"
-          test -s "dist/LiveRecorder.app/Contents/Info.plist"
-          test -s "dist/LiveRecorder.app/Contents/Resources/LiveRecorder.icns"
-          test -x "dist/LiveRecorder.app/Contents/MacOS/LiveRecorder"
-          FFMPEG_PATH="$(find dist/LiveRecorder.app -type f -path '*/vendor/ffmpeg/bin/ffmpeg' -print -quit)"
-          FFPROBE_PATH="$(find dist/LiveRecorder.app -type f -path '*/vendor/ffmpeg/bin/ffprobe' -print -quit)"
-          test -n "$FFMPEG_PATH"
-          test -n "$FFPROBE_PATH"
-          "$FFMPEG_PATH" -version
-          "$FFPROBE_PATH" -version
-      - uses: actions/upload-artifact@v5
-        with:
-          name: LiveRecorder-macOS-x64
-          path: dist/LiveRecorder-darwin-x86_64.zip
-          if-no-files-found: error
-          retention-days: 14
-
-  linux-arm64:
-    name: Linux ARM64
-    runs-on: ubuntu-24.04-arm
-    steps:
-      - uses: actions/checkout@v5
-      - name: Verify Linux ARM64 runner
-        run: test "$(uname -m)" = "aarch64"
-      - name: Install native dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config nasm yasm patchelf libgnutls28-dev
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-      - name: Install Python build dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r windows/requirements-build.txt
-      - name: Build frontend
-        working-directory: frontend
-        run: |
-          npm install --no-audit --no-fund
-          npm run build
-      - name: Build and verify LGPL FFmpeg
-        run: BUILD_JOBS=2 bash tools/ffmpeg/build-unix.sh linux-arm64
-      - name: Package Linux ARM64 application
-        run: |
-          python tools/build-native.py
-          test -s dist/LiveRecorder-linux-aarch64.tar.gz
-          test -x dist/LiveRecorder/LiveRecorder
-          test -s dist/LiveRecorder/LiveRecorder.png
-          test -x dist/LiveRecorder/install-desktop-entry.sh
-          FFMPEG_PATH="$(find dist/LiveRecorder -type f -path '*/vendor/ffmpeg/bin/ffmpeg' -print -quit)"
-          FFPROBE_PATH="$(find dist/LiveRecorder -type f -path '*/vendor/ffmpeg/bin/ffprobe' -print -quit)"
-          test -n "$FFMPEG_PATH"
-          test -n "$FFPROBE_PATH"
-          "$FFMPEG_PATH" -version
-          "$FFPROBE_PATH" -version
-      - uses: actions/upload-artifact@v5
-        with:
-          name: LiveRecorder-Linux-arm64
-          path: dist/LiveRecorder-linux-aarch64.tar.gz
-          if-no-files-found: error
-          retention-days: 14
-
-  # Refresh the existing beta.2 release after all three native targets pass.
   publish-release:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish-beta.2]'))
-    needs: [windows-arm64, macos-x64, linux-arm64]
+    needs: [build]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -211,8 +220,8 @@ jobs:
         run: find release-assets -type f -maxdepth 3 -print
       - uses: softprops/action-gh-release@v2
         with:
-          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'Live Recorder 1.0.0-beta.2' }}
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0.0-beta.2' }}
+          name: Live Recorder 1.0.0-beta.2
+          tag_name: v1.0.0-beta.2
           target_commitish: ${{ github.sha }}
           body_path: CHANGELOG.md
           prerelease: true
