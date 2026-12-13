@@ -920,7 +920,7 @@ async def monitor_log_loop():
             hls_channels = snapshot["hls_channels"]
             signature = (
                 tuple((item["recording_id"], item["status"]) for item in recordings),
-                tuple((item.get("recording_id"), item.get("playlist_failures"), item.get("last_error")) for item in hls_channels),
+                tuple((item.get("recording_id"), item.get("playlist_failures"), item.get("failed_segments"), item.get("lost_segments"), item.get("buffer_waiting_workers"), item.get("pending_slot_waits"), item.get("queue_backpressure_events"), item.get("last_error")) for item in hls_channels),
             )
             if signature != last_signature:
                 append_monitor_log("state_change", {
@@ -930,7 +930,10 @@ async def monitor_log_loop():
                     ],
                     "hls_channels": [
                         {"recording_id": item.get("recording_id"), "channel": item.get("channel"),
-                         "playlist_failures": item.get("playlist_failures"), "last_error": item.get("last_error")}
+                         "playlist_failures": item.get("playlist_failures"), "failed_segments": item.get("failed_segments"),
+                         "lost_segments": item.get("lost_segments"), "buffer_waiting_workers": item.get("buffer_waiting_workers"),
+                         "pending_slot_waits": item.get("pending_slot_waits"), "queue_backpressure_events": item.get("queue_backpressure_events"),
+                         "last_error": item.get("last_error")}
                         for item in hls_channels
                     ],
                 })
