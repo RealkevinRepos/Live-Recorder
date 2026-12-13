@@ -194,6 +194,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # Refresh the existing beta.2 release after all three native targets pass.
   publish-release:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish-beta.2]'))
