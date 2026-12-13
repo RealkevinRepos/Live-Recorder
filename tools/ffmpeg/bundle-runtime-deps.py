@@ -14,7 +14,13 @@ platform = 'macos' if target.startswith('macos-') else 'linux'
 
 
 def run(args: list[str]) -> str:
-    p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    env = None
+    if platform == 'linux':
+        # Make staged libav*.so visible while ldd discovers transitive dependencies.
+        env = os.environ.copy()
+        existing = env.get('LD_LIBRARY_PATH', '')
+        env['LD_LIBRARY_PATH'] = str(lib_dir) + (os.pathsep + existing if existing else '')
+    p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
     if p.returncode:
         raise RuntimeError(f"command failed ({p.returncode}): {' '.join(args)}\n{p.stdout}")
     return p.stdout

@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0\.."
-set "APP_VERSION=1.0.0-beta.1"
+set "APP_VERSION=1.0.0-beta.2"
 echo ==============================================
 echo Live Recorder %APP_VERSION% - Windows x64 build
 echo ==============================================
@@ -41,7 +41,7 @@ popd
 if exist build rmdir /s /q build
 if exist dist rmdir /s /q dist
 for /d /r app %%D in (__pycache__) do @if exist "%%D" rmdir /s /q "%%D"
-pyinstaller --noconfirm --clean --onedir --name LiveRecorder --console ^
+pyinstaller --noconfirm --clean --onedir --name LiveRecorder --noconsole ^
   --icon windows\assets\LiveRecorder.ico ^
   --paths . ^
   --add-data "app;app" ^
@@ -55,6 +55,9 @@ pyinstaller --noconfirm --clean --onedir --name LiveRecorder --console ^
   windows\launcher.py
 if errorlevel 1 goto :failed
 for %%F in (VERSION LICENSE COPYING.LESSER COPYING THIRD_PARTY_NOTICES.md) do copy /y "%%F" "dist\LiveRecorder\%%F" >nul
+if not exist Output mkdir Output
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Compress-Archive -Path 'dist\LiveRecorder\*' -DestinationPath 'Output\LiveRecorder-Windows-x64-portable.zip' -Force"
+if errorlevel 1 goto :failed
 
 where ISCC >nul 2>nul
 if errorlevel 1 (
