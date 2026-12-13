@@ -85,6 +85,22 @@ const uiMessages={
  'en':{'请填写频道名称和直播地址':'Enter a channel name and stream URL.','频道已添加':'Channel added.','频道名称和播放地址不能为空':'Channel name and stream URL are required.','频道已更新':'Channel updated.','已启动':'Started','确定删除频道':'Delete channel','关联定时任务也会删除。':'Associated schedules will also be deleted.','已删除':'Deleted.','输入分组名称，留空表示取消分组':'Enter a group name. Leave blank to clear the group.','确定删除选中的':'Delete selected','个频道？':'channel(s)?','播放地址为空':'Stream URL is empty.','已复制播放地址':'Stream URL copied.','当前浏览器未授权剪贴板，请在弹出的地址框中手动复制':'Clipboard access is unavailable. Copy the URL from the dialog.','节目单导入成功':'TV guide imported.','自动更新设置已保存':'Automatic update settings saved.','更新完成':'Update complete','条节目':'programmes','确定删除录像文件':'Delete recording file','此操作不可恢复。':'This action cannot be undone.','文件已删除':'File deleted.','停止请求已发送':'Stop request sent.','同时删除录像文件？':'Delete the recording file as well?','只删除录制记录，不删除录像文件？':'Delete only the recording entry and keep the file?','确认操作':'Confirm action','请填写任务名称':'Enter a task name.','请选择频道':'Select a channel.','请选择开始时间':'Select a start time.','请选择开始日期':'Select a start date.','每周任务至少选择一天':'Select at least one weekday.','定时任务已创建':'Schedule created.','定时任务已更新':'Schedule updated.','确定删除':'Delete','设置已保存':'Settings saved.','端口已保存为':'Port saved as','请退出并重新启动 Live Recorder，之后从':'Exit and restart Live Recorder, then open','访问。':'to access the service.','需要重启服务':'Service restart required','知道了':'OK'}
 }
 Object.assign(dictionaries['zh-TW'],uiMessages['zh-TW']);Object.assign(dictionaries.en,uiMessages.en)
+Object.assign(dictionaries['zh-TW'],{
+ '或':'或','不限':'不限','周一':'週一','周二':'週二','周三':'週三','周四':'週四','周五':'週五','周六':'週六','周日':'週日',
+ '浅色模式':'淺色模式','深色模式':'深色模式','跟随系统':'跟隨系統','点击切换':'點擊切換','当前':'目前','点击切换主题':'點擊切換主題',
+ '日志':'日誌','行':'行','正在读取日志…':'正在讀取日誌…','刷新失败':'重新整理失敗','频道台标':'頻道台標',
+ '新增':'新增','更新':'更新','匹配':'符合','个台标':'個台標',
+ '无法调用播放器':'無法呼叫播放器','请确认播放器已安装并注册协议处理程序。':'請確認播放器已安裝並註冊協定處理程式。',
+ '未检测到播放器启动响应':'未偵測到播放器啟動回應','如果播放器没有打开，请确认已安装并注册协议处理程序；也可以复制播放地址后在播放器中手动打开。':'如果播放器沒有開啟，請確認已安裝並註冊協定處理程式；也可以複製播放位址後在播放器中手動開啟。'
+})
+Object.assign(dictionaries.en,{
+ '或':'or','不限':'Unlimited','周一':'Monday','周二':'Tuesday','周三':'Wednesday','周四':'Thursday','周五':'Friday','周六':'Saturday','周日':'Sunday',
+ '浅色模式':'Light mode','深色模式':'Dark mode','跟随系统':'Follow system','点击切换':'Click to switch','当前':'Current','点击切换主题':'Click to change theme',
+ '日志':'Logs','行':'lines','正在读取日志…':'Loading logs…','刷新失败':'Refresh failed','频道台标':'Channel logo',
+ '新增':'added','更新':'updated','匹配':'Matched','个台标':'logos',
+ '无法调用播放器':'Unable to launch player','请确认播放器已安装并注册协议处理程序。':'Make sure the player is installed and its URL protocol handler is registered.',
+ '未检测到播放器启动响应':'No launch response detected from player','如果播放器没有打开，请确认已安装并注册协议处理程序；也可以复制播放地址后在播放器中手动打开。':'If the player did not open, check that its URL protocol handler is registered, or copy the stream URL and open it manually.'
+})
 const tr=(s)=>dictionaries[locale.value]?.[s]||s
 provide('t',tr)
 provide('locale',locale)
@@ -94,7 +110,7 @@ const runningCount=computed(()=>health.value.running||0)
 const healthHealthy=computed(()=>!!health.value.ok&&Object.values(health.value.engines||{}).every(Boolean))
 const healthText=computed(()=>{if(!health.value.ok)return tr('系统异常');const missing=Object.entries(health.value.engines||{}).filter(([,ok])=>!ok).map(([name])=>name.toUpperCase());return missing.length?`${tr('系统异常')}：${missing.join(', ')}`:tr('系统正常')})
 function selectView(key){active.value=key}
-async function refreshAll(){recordingsToken.value++;filesToken.value++;logsToken.value++;schedulesToken.value++;loading.value=true;try{const [h,s,q,f]=await Promise.all([api('/health'),api('/sources'),api('/schedules'),api('/files')]);health.value=h;sources.value=s;schedules.value=q;files.value=f}catch(e){ElMessage.error(`刷新失败：${e.message}`)}finally{loading.value=false}}
+async function refreshAll(){recordingsToken.value++;filesToken.value++;logsToken.value++;schedulesToken.value++;loading.value=true;try{const [h,s,q,f]=await Promise.all([api('/health'),api('/sources'),api('/schedules'),api('/files')]);health.value=h;sources.value=s;schedules.value=q;files.value=f}catch(e){ElMessage.error(`${tr('刷新失败')}：${e.message}`)}finally{loading.value=false}}
 async function refreshChanged(changed){
   const jobs=[]
   if(changed.includes('sources'))jobs.push(api('/sources').then(v=>sources.value=v))
