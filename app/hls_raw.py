@@ -308,12 +308,12 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
             if segment is None:
                 queue.task_done()
                 return
-            downloading.add(segment.seq)
-            refresh_monitor()
             if pause_event is not None:
                 await pause_event.wait()
             await _GLOBAL_PAYLOAD_SLOTS.acquire()
             payload_reserved.add(segment.seq)
+            downloading.add(segment.seq)
+            refresh_monitor()
             error = None
             data = None
             # Each segment gets three short attempts. This never blocks playlist
@@ -459,6 +459,7 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                         error_text = str(head_result[1])
                         if "404" in error_text or "410" in error_text:
                             append_log(rid, f"分片 {next_to_write} 返回 404/410 且重试耗尽；标记为缺失，继续写入后续已下载分片")
+                            lost_segments += 1
                             results.pop(next_to_write, None)
                             if next_to_write in payload_reserved:
                                 payload_reserved.discard(next_to_write); _GLOBAL_PAYLOAD_SLOTS.release()
@@ -520,7 +521,9 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                                 if last_gap_report != gap_key:
                                     append_log(rid, f"播放列表序号不连续：缺少 {next_to_write}–{segment.seq - 1}")
                                     last_gap_report = gap_key
+                                lost_segments += segment.seq - next_to_write
                                 next_to_write = segment.seq
+                                refresh_monitor()
                         await enqueue_segment(segment)
 
                     # Retry a failed segment while it remains in the current live
