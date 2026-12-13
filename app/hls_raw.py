@@ -228,6 +228,7 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
     output_path.parent.mkdir(parents=True, exist_ok=True)
     request_timeout = 20
     playlist_failures = 0
+    playlist_recoveries = 0
     total_bytes = 0
     media_seconds = 0.0
     key_cache = {}
@@ -294,6 +295,7 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
             playlist_max_seq=latest_max_seq,
             next_to_write=next_to_write,
             playlist_failures=playlist_failures,
+            playlist_recoveries=playlist_recoveries,
             last_playlist_at=last_playlist_at,
             last_error=last_error,
             global_payload_slots_used=payload_used,
@@ -439,6 +441,8 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
 
                 try:
                     playlist = await asyncio.to_thread(_load_playlist, playlist_url, request_timeout)
+                    if playlist_failures > 0:
+                        playlist_recoveries += 1
                     playlist_failures = 0
                     last_playlist = playlist
                     last_playlist_at = time.time()
