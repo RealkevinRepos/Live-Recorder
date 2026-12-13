@@ -913,8 +913,12 @@ def build_monitor_snapshot():
 async def monitor_log_loop():
     last_snapshot = 0.0
     last_signature = None
+    last_cleanup = 0.0
     while True:
         try:
+            if time.time() - last_cleanup >= 3600:
+                cleanup_monitor_logs(7)
+                last_cleanup = time.time()
             snapshot = build_monitor_snapshot()
             recordings = snapshot["recordings"]
             hls_channels = snapshot["hls_channels"]
