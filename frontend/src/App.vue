@@ -13,7 +13,7 @@
         <el-card shadow="never" class="stat-card"><div class="stat-value">{{ files.length }}</div><div class="stat-label">{{tr('录像文件')}}</div></el-card>
       </section>
       <el-menu mode="horizontal" :default-active="active" class="main-menu" @select="selectView">
-        <el-menu-item index="channels">{{tr('频道管理')}}</el-menu-item><el-menu-item index="recordings">{{tr('录制任务')}}</el-menu-item><el-menu-item index="schedules">{{tr('定时任务')}}</el-menu-item><el-menu-item index="epg">{{tr('节目单 EPG')}}</el-menu-item><el-menu-item index="files">{{tr('录像文件')}}</el-menu-item><el-menu-item index="logs">{{tr('系统日志')}}</el-menu-item><el-menu-item index="settings">{{tr('系统设置')}}</el-menu-item>
+        <el-menu-item index="channels">{{tr('频道管理')}}</el-menu-item><el-menu-item index="recordings">{{tr('录制任务')}}</el-menu-item><el-menu-item index="schedules">{{tr('定时任务')}}</el-menu-item><el-menu-item index="epg">{{tr('节目单 EPG')}}</el-menu-item><el-menu-item index="files">{{tr('录像文件')}}</el-menu-item><el-menu-item index="monitor">{{tr('实时监控')}}</el-menu-item><el-menu-item index="logs">{{tr('系统日志')}}</el-menu-item><el-menu-item index="settings">{{tr('系统设置')}}</el-menu-item>
       </el-menu>
       <div class="view-heading"><div><h2>{{ titles[active] }}</h2><p>{{ descriptions[active] }}</p></div><el-button circle plain class="global-refresh" @click="refreshAll" :loading="loading" aria-label="刷新"><el-icon><Refresh /></el-icon></el-button></div>
       <ChannelsView v-if="active==='channels'" :sources="sources" @refresh="refreshAll" />
@@ -21,6 +21,7 @@
       <SchedulesView v-else-if="active==='schedules'" :sources="sources" :refresh-token="schedulesToken" @refresh="refreshAll" />
       <EpgView v-else-if="active==='epg'" :sources="sources" @refresh="refreshAll" />
       <FilesView v-else-if="active==='files'" :refresh-token="filesToken" @refresh="refreshAll" />
+      <MonitorView v-else-if="active==='monitor'" />
       <LogsView v-else-if="active==='logs'" :refresh-token="logsToken" />
       <SettingsView v-else :health="health" @refresh="refreshAll" />
     </main>
@@ -46,6 +47,7 @@ import RecordingsView from './views/RecordingsView.vue'
 import SchedulesView from './views/SchedulesView.vue'
 import EpgView from './views/EpgView.vue'
 import FilesView from './views/FilesView.vue'
+import MonitorView from './views/MonitorView.vue'
 import LogsView from './views/LogsView.vue'
 import SettingsView from './views/SettingsView.vue'
 const locale=ref(localStorage.getItem('lr-locale')||'zh-CN')
@@ -101,11 +103,35 @@ Object.assign(dictionaries.en,{
  '无法调用播放器':'Unable to launch player','请确认播放器已安装并注册协议处理程序。':'Make sure the player is installed and its URL protocol handler is registered.',
  '未检测到播放器启动响应':'No launch response detected from player','如果播放器没有打开，请确认已安装并注册协议处理程序；也可以复制播放地址后在播放器中手动打开。':'If the player did not open, check that its URL protocol handler is registered, or copy the stream URL and open it manually.'
 })
+Object.assign(dictionaries['zh-TW'],{
+ '实时监控':'即時監控','查看实时录制状态、HLS 分片资源及历史监控日志':'查看即時錄製狀態、HLS 分片資源及歷史監控日誌',
+ '活动录制任务':'執行中的錄製任務','HLS 频道':'HLS 頻道','总写入速度':'總寫入速度','当前累计写入':'目前累計寫入',
+ '实时录制监控':'即時錄製監控','实时采样':'即時取樣','当前没有正在录制的任务':'目前沒有正在錄製的任務',
+ '录制时长':'錄製時長','当前写入速度':'目前寫入速度','当前录像文件':'目前錄影檔案','HLS 分片资源监控':'HLS 分片資源監控',
+ '全局缓存预留':'全域快取預留','全局待处理名额':'全域待處理名額','按分片预留容量估算，不代表操作系统实际内存占用':'依分片預留容量估算，不代表作業系統實際記憶體用量',
+ '包含排队、下载中和等待顺序写入的分片':'包含排隊中、下載中及等待依序寫入的分片','下载并发':'下載並行數','下载队列':'下載佇列',
+ '待处理分片':'待處理分片','等待写入':'等待寫入','已写入分片':'已寫入分片','失败 / 丢失':'失敗／遺失','播放列表序号':'播放清單序號',
+ '最近错误':'最近錯誤','监控日志':'監控日誌','选择日期':'選擇日期','下载日志':'下載日誌',
+ '监控日志每 60 秒记录一次资源快照，并在任务状态或异常变化时记录事件；日志按日期保存，保留最近 7 天。':'監控日誌每 60 秒記錄一次資源快照，並在任務狀態或異常變化時記錄事件；日誌依日期保存，保留最近 7 天。',
+ '暂无监控日志':'目前沒有監控日誌','可下载日期':'可下載日期','当前没有 HLS 录制任务':'目前沒有 HLS 錄製任務','下载失败':'下載失敗'
+});
+Object.assign(dictionaries.en,{
+ '实时监控':'Live Monitor','查看实时录制状态、HLS 分片资源及历史监控日志':'View live recording status, HLS segment resources, and monitoring history',
+ '活动录制任务':'Active recordings','HLS 频道':'HLS channels','总写入速度':'Total write speed','当前累计写入':'Total bytes written',
+ '实时录制监控':'Live recording monitor','实时采样':'Live sampling','当前没有正在录制的任务':'No active recording tasks',
+ '录制时长':'Recording time','当前写入速度':'Current write speed','当前录像文件':'Current recording file','HLS 分片资源监控':'HLS segment resource monitor',
+ '全局缓存预留':'Global buffer reserved','全局待处理名额':'Global pending slots','按分片预留容量估算，不代表操作系统实际内存占用':'Estimated from per-segment reservations; not actual operating-system memory usage',
+ '包含排队、下载中和等待顺序写入的分片':'Includes queued, downloading, and downloaded segments waiting for ordered writing','下载并发':'Download workers','下载队列':'Download queue',
+ '待处理分片':'Pending segments','等待写入':'Waiting to write','已写入分片':'Written segments','失败 / 丢失':'Failed / lost','播放列表序号':'Playlist sequence',
+ '最近错误':'Last error','监控日志':'Monitoring logs','选择日期':'Select date','下载日志':'Download log',
+ '监控日志每 60 秒记录一次资源快照，并在任务状态或异常变化时记录事件；日志按日期保存，保留最近 7 天。':'Resource snapshots are logged every 60 seconds, with additional events when task states or errors change. Logs are stored by date and retained for 7 days.',
+ '暂无监控日志':'No monitoring logs yet','可下载日期':'Available dates','当前没有 HLS 录制任务':'No active HLS recording tasks','下载失败':'Download failed'
+});
 const tr=(s)=>dictionaries[locale.value]?.[s]||s
 provide('t',tr)
 provide('locale',locale)
-const titles=computed(()=>Object.fromEntries(Object.entries({channels:'频道管理',recordings:'录制任务',schedules:'定时任务',epg:'节目单 EPG',files:'录像文件',logs:'系统日志',settings:'系统设置'}).map(([k,v])=>[k,tr(v)])))
-const descriptions=computed(()=>Object.fromEntries(Object.entries({channels:'管理直播源、分组、台标及批量导入导出',recordings:'查看录制状态、实时日志和录像质量',schedules:'创建、编辑和管理自动录制计划',epg:'导入 XMLTV 节目单并预约节目录制',files:'浏览、下载和删除已保存的 TS 录像',logs:'查看最近系统运行日志',settings:'查看运行环境并调整录制并发限制'}).map(([k,v])=>[k,tr(v)])))
+const titles=computed(()=>Object.fromEntries(Object.entries({channels:'频道管理',recordings:'录制任务',schedules:'定时任务',epg:'节目单 EPG',files:'录像文件',monitor:'实时监控',logs:'系统日志',settings:'系统设置'}).map(([k,v])=>[k,tr(v)])))
+const descriptions=computed(()=>Object.fromEntries(Object.entries({channels:'管理直播源、分组、台标及批量导入导出',recordings:'查看录制状态、实时日志和录像质量',schedules:'创建、编辑和管理自动录制计划',epg:'导入 XMLTV 节目单并预约节目录制',files:'浏览、下载和删除已保存的 TS 录像',monitor:'查看实时录制状态、HLS 分片资源及历史监控日志',logs:'查看最近系统运行日志',settings:'查看运行环境并调整录制并发限制'}).map(([k,v])=>[k,tr(v)])))
 const runningCount=computed(()=>health.value.running||0)
 const healthHealthy=computed(()=>!!health.value.ok&&Object.values(health.value.engines||{}).every(Boolean))
 const healthText=computed(()=>{if(!health.value.ok)return tr('系统异常');const missing=Object.entries(health.value.engines||{}).filter(([,ok])=>!ok).map(([name])=>name.toUpperCase());return missing.length?`${tr('系统异常')}：${missing.join(', ')}`:tr('系统正常')})
