@@ -127,8 +127,8 @@ Object.assign(dictionaries.en,{
  '监控日志每 60 秒记录一次资源快照，并在任务状态或异常变化时记录事件；日志按日期保存，保留最近 7 天。':'Resource snapshots are logged every 60 seconds, with additional events when task states or errors change. Logs are stored by date and retained for 7 days.',
  '暂无监控日志':'No monitoring logs yet','可下载日期':'Available dates','当前没有 HLS 录制任务':'No active HLS recording tasks','下载失败':'Download failed'
 });
-Object.assign(dictionaries['zh-TW'],{'缓存等待':'快取等待','队列受限次数':'佇列受限次數'});
-Object.assign(dictionaries.en,{'缓存等待':'Waiting for buffer','队列受限次数':'Queue backpressure events'});
+Object.assign(dictionaries['zh-TW'],{'缓存等待':'快取等待','队列受限次数':'佇列受限次數','恢复次数':'恢復次數'});
+Object.assign(dictionaries.en,{'缓存等待':'Waiting for buffer','队列受限次数':'Queue backpressure events','恢复次数':'Recovery count'});
 const tr=(s)=>dictionaries[locale.value]?.[s]||s
 provide('t',tr)
 provide('locale',locale)
