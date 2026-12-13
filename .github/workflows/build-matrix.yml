@@ -111,7 +111,7 @@ jobs:
         run: |
           case "${{ matrix.target }}" in
             windows-x64|macos-x64|linux-x64) test "$(uname -m)" = "x86_64" ;;
-            windows-arm64) test "$(uname -m)" = "ARM64" -o "$(uname -m)" = "aarch64" ;;
+            windows-arm64) test "$(uname -m)" = "ARM64" -o "$(uname -m)" = "aarch64" -o "$(uname -m)" = "arm64" ;;
             macos-arm64) test "$(uname -m)" = "arm64" ;;
             linux-arm64) test "$(uname -m)" = "aarch64" ;;
           esac
