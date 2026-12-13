@@ -10,6 +10,7 @@ import urllib.request
 import urllib.parse
 from dataclasses import dataclass
 from typing import Optional
+from .monitoring import update_hls_state
 
 
 @dataclass
@@ -209,12 +210,14 @@ _GLOBAL_PAYLOAD_SLOTS = asyncio.Semaphore(4)
 _GLOBAL_PENDING_SLOTS = asyncio.Semaphore(18)
 
 def configure_global_limits(buffer_mb=512, queue_limit=18):
-    global _GLOBAL_PAYLOAD_SLOTS, _GLOBAL_PENDING_SLOTS
+    global _GLOBAL_PAYLOAD_SLOTS, _GLOBAL_PENDING_SLOTS, _GLOBAL_PAYLOAD_LIMIT, _GLOBAL_PENDING_LIMIT
     # A segment is limited to 64 MiB. Reserve 128 MiB for payload plus transform
     # overhead, and hold the reservation until ordered disk write completes.
     slots=max(1,min(16,int(buffer_mb)//128))
-    _GLOBAL_PAYLOAD_SLOTS=asyncio.Semaphore(slots)
-    _GLOBAL_PENDING_SLOTS=asyncio.Semaphore(max(1,min(256,int(queue_limit))))
+    _GLOBAL_PAYLOAD_LIMIT=slots
+    _GLOBAL_PENDING_LIMIT=max(1,min(256,int(queue_limit)))
+    _GLOBAL_PAYLOAD_SLOTS=asyncio.Semaphore(_GLOBAL_PAYLOAD_LIMIT)
+    _GLOBAL_PENDING_SLOTS=asyncio.Semaphore(_GLOBAL_PENDING_LIMIT)
 
 async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_log, max_restarts=20, pause_event=None, workers_per_channel=3):
     """Poll playlists continuously, download segments concurrently, write in sequence order."""
@@ -249,13 +252,62 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
     reason = "retry_exhausted"
     last_playlist = None
     last_gap_report = None
+    downloading = set()
+    failed_segments = 0
+    lost_segments = 0
+    last_error = None
+    last_playlist_at = None
+    playlist_segment_count = 0
+
+    def refresh_monitor(status="recording"):
+        pending_write = sum(1 for data, error, segment in results.values() if data is not None)
+        failed_waiting = sum(1 for data, error, segment in results.values() if data is None and error is not None)
+        payload_used = max(0, _GLOBAL_PAYLOAD_LIMIT - getattr(_GLOBAL_PAYLOAD_SLOTS, "_value", _GLOBAL_PAYLOAD_LIMIT))
+        pending_used = max(0, _GLOBAL_PENDING_LIMIT - getattr(_GLOBAL_PENDING_SLOTS, "_value", _GLOBAL_PENDING_LIMIT))
+        update_hls_state(
+            rid,
+            channel=source.get("name") or rid,
+            protocol=source.get("protocol", "M3U8"),
+            status=status,
+            workers=worker_count,
+            active_downloads=len(downloading),
+            queue_size=queue.qsize(),
+            queued_segments=queue.qsize(),
+            pending_segments=len(pending_reserved),
+            waiting_write_segments=pending_write,
+            failed_waiting_segments=failed_waiting,
+            downloaded_segments=len(downloaded),
+            failed_segments=failed_segments,
+            lost_segments=lost_segments,
+            bytes_written=total_bytes,
+            media_seconds=media_seconds,
+            playlist_segments=playlist_segment_count,
+            playlist_min_seq=latest_min_seq,
+            playlist_max_seq=latest_max_seq,
+            next_to_write=next_to_write,
+            playlist_failures=playlist_failures,
+            last_playlist_at=last_playlist_at,
+            last_error=last_error,
+            global_payload_slots_used=payload_used,
+            global_payload_slots_limit=_GLOBAL_PAYLOAD_LIMIT,
+            global_payload_reserved_mb=payload_used * 128,
+            global_pending_slots_used=pending_used,
+            global_pending_slots_limit=_GLOBAL_PENDING_LIMIT,
+            queue_limit=max_queued,
+            updated_epoch=time.time(),
+        )
+
+    refresh_monitor()
 
     async def fetch_worker(worker_id):
+        nonlocal failed_segments, last_error
         while True:
             segment = await queue.get()
             if segment is None:
                 queue.task_done()
                 return
+            downloading.add(segment.seq)
+            refresh_monitor()
             if pause_event is not None:
                 await pause_event.wait()
             await _GLOBAL_PAYLOAD_SLOTS.acquire()
@@ -287,10 +339,15 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                             pass
             results[segment.seq] = (data, error, segment)
             scheduled.discard(segment.seq)
+            downloading.discard(segment.seq)
+            if data is None:
+                failed_segments += 1
+                last_error = str(error)[:240] if error else last_error
             if data is None and segment.seq in payload_reserved:
                 payload_reserved.discard(segment.seq)
                 _GLOBAL_PAYLOAD_SLOTS.release()
             queue.task_done()
+            refresh_monitor()
 
     workers = [asyncio.create_task(fetch_worker(i + 1)) for i in range(worker_count)]
 
@@ -313,6 +370,7 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
         segment_meta[segment.seq] = segment
         scheduled.add(segment.seq)
         queue.put_nowait(segment)
+        refresh_monitor()
         return True
 
     def write_ready(out):
@@ -346,6 +404,8 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
             next_to_write += 1
             wrote += 1
             last_gap_report = None
+        if wrote:
+            refresh_monitor()
         return wrote
 
     try:
@@ -361,8 +421,11 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                     playlist = await asyncio.to_thread(_load_playlist, playlist_url, request_timeout)
                     playlist_failures = 0
                     last_playlist = playlist
+                    last_playlist_at = time.time()
                 except Exception as exc:
                     playlist_failures += 1
+                    last_error = str(exc)[:240]
+                    refresh_monitor()
                     append_log(rid, f"HLS 播放列表获取失败（{playlist_failures}/{max_restarts}）：{str(exc)[:240]}")
                     if playlist_failures >= max_restarts:
                         reason = "retry_exhausted"
@@ -376,6 +439,7 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                 segments = playlist["segments"]
                 source_endlist = playlist["endlist"]
                 if segments:
+                    playlist_segment_count = len(segments)
                     current_min = segments[0].seq
                     current_max = segments[-1].seq
                     latest_min_seq = current_min if latest_min_seq is None else max(latest_min_seq, current_min)
@@ -383,6 +447,7 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                     if next_to_write is None:
                         next_to_write = current_min
                         append_log(rid, f"HLS 初始化：起始序号={next_to_write}，当前播放列表分片数={len(segments)}，并发下载={worker_count}")
+                    refresh_monitor()
 
                     # HTTP 404/410 is terminal for this segment in practice. Once its
                     # three attempts are exhausted, release the head immediately so
@@ -429,7 +494,9 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                             if batches < max_batches_per_segment and await enqueue_segment(old_segment):
                                 break
                         missing_seq = next_to_write
+                        lost_segments += 1
                         append_log(rid, f"丢失分片：seq={missing_seq}；该分片已无法取得，继续处理后续序号")
+                        refresh_monitor()
                         if missing_seq in payload_reserved:
                             payload_reserved.discard(missing_seq); _GLOBAL_PAYLOAD_SLOTS.release()
                         if missing_seq in pending_reserved:
@@ -474,6 +541,7 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
 
                     write_ready(out)
 
+                refresh_monitor()
                 if source_endlist:
                     # VOD/endlist: continue until every discovered segment is either
                     # written or irrecoverably failed; then finish.
@@ -528,4 +596,5 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
         await asyncio.gather(*workers, return_exceptions=True)
 
     append_log(rid, f"HLS 并行原始分片录制结束：成功分片={len(downloaded)}，累计={total_bytes} bytes，分片时长合计={media_seconds:.1f}s，原因={reason}，并发={worker_count}")
+    refresh_monitor(status="finished")
     return total_bytes, reason, len(downloaded), media_seconds
