@@ -68,10 +68,20 @@ else:
     def deps(consumer: Path):
         out = run(['otool', '-L', str(consumer)])
         rows = []
+        own_id = None
+        if consumer.suffix == '.dylib':
+            id_output = run(['otool', '-D', str(consumer)])
+            id_lines = [line.strip() for line in id_output.splitlines()[1:] if line.strip()]
+            own_id = id_lines[0] if id_lines else None
         for line in out.splitlines()[1:]:
             item = line.strip()
             if item:
-                rows.append(item.split(' (compatibility version', 1)[0])
+                dependency = item.split(' (compatibility version', 1)[0]
+                # otool -L lists a dylib's own LC_ID_DYLIB as its first row.
+                # It is an install name, not a dependency to copy or rewrite.
+                if dependency == own_id:
+                    continue
+                rows.append(dependency)
         return rows
 
     def rpaths(consumer: Path):

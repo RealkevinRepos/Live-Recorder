@@ -1,6 +1,6 @@
 <div align="center">
   <h1>Live Recorder</h1>
-  <p><strong>Version 1.0.0-beta.1</strong></p>
+  <p><strong>Version 1.0.0-beta.2</strong></p>
   <p><a href="README.md">English</a> | <strong>简体中文</strong></p>
 </div>
 
@@ -39,7 +39,7 @@ Live Recorder 的核心是**直接录制直播流，而不是对视频进行转�
 
 **在 Windows x64 上本机构建**
 
-请在 Windows x64 上安装 Python 3.11 x64、Node.js 24 x64、MSYS2 UCRT64 工具链和 Inno Setup。先执行 `bash tools/ffmpeg/build-windows.sh` 构建固定版本的 LGPL FFmpeg/FFprobe，再在命令提示符中运行 `windows\\build-oneclick.bat`。脚本会在本机完成前端构建和应用打包，安装程序输出到 `Output\\LiveRecorder-Setup-1.0.0-beta.1-x64.exe`。
+请在 Windows x64 上安装 Python 3.11 x64、Node.js 24 x64、MSYS2 UCRT64 工具链和 Inno Setup。先执行 `bash tools/ffmpeg/build-windows.sh` 构建固定版本的 LGPL FFmpeg/FFprobe，再在命令提示符中运行 `windows\\build-oneclick.bat`。脚本会在本机完成前端构建和应用打包，安装程序输出到 `Output\\LiveRecorder-Setup-1.0.0-beta.2-x64.exe`。
 
 #### 2. Windows ARM64
 
@@ -180,7 +180,7 @@ python tools/build-native.py
 
 ### 版本与验证说明
 
-当前版本为 **1.0.0-beta.1**。不同平台的安装包必须分别在对应操作系统和 CPU 架构上构建并测试。CI 通过、构建成功和实际录制稳定是不同的验证阶段；请勿将尚未完成的平台构建描述为已发布或已验证。
+当前版本为 **1.0.0-beta.2**。版本更新内容见 [CHANGELOG.md](CHANGELOG.md)。不同平台的安装包必须分别在对应操作系统和 CPU 架构上构建并测试。CI 通过、构建成功和实际录制稳定是不同的验证阶段；请勿将尚未完成的平台构建描述为已发布或已验证。
 
 ### 许可证
 

@@ -46,5 +46,11 @@ cp COPYING.LGPLv2.1 "$STAGE/licenses/"
   "$STAGE/bin/ffmpeg" -version
   "$STAGE/bin/ffmpeg" -buildconf
 } > "$STAGE/FFmpeg-build-info.txt" 2>&1
-python3 "$ROOT/tools/ffmpeg/bundle-runtime-deps.py" "$TARGET"
-python3 "$ROOT/tools/ffmpeg/verify.py" "$TARGET"
+PYTHON_BIN="${PYTHON:-python}"
+command -v "$PYTHON_BIN" >/dev/null 2>&1 || { echo "Python interpreter not found: $PYTHON_BIN" >&2; exit 127; }
+if [[ "$TARGET" == linux-* ]]; then
+  command -v patchelf >/dev/null 2>&1 || { echo "patchelf is required for Linux runtime bundling" >&2; exit 127; }
+  command -v ldd >/dev/null 2>&1 || { echo "ldd is required for Linux runtime bundling" >&2; exit 127; }
+fi
+"$PYTHON_BIN" "$ROOT/tools/ffmpeg/bundle-runtime-deps.py" "$TARGET"
+"$PYTHON_BIN" "$ROOT/tools/ffmpeg/verify.py" "$TARGET"

@@ -1,6 +1,6 @@
 <div align="center">
   <h1>Live Recorder</h1>
-  <p><strong>Version 1.0.0-beta.1</strong></p>
+  <p><strong>Version 1.0.0-beta.2</strong></p>
   <p><strong>English</strong> | <a href="README.zh-CN.md">简体中文</a></p>
 </div>
 
@@ -41,7 +41,7 @@ Official test and release packages are built on native GitHub Actions runners fo
 
 **Build natively on Windows x64**
 
-Build natively on Windows x64 using Python 3.11 x64, Node.js 24 x64, the MSYS2 UCRT64 toolchain, and Inno Setup. First build the pinned LGPL FFmpeg/FFprobe bundle with `bash tools/ffmpeg/build-windows.sh`, then run `windows\\build-oneclick.bat` from Command Prompt. The script builds the frontend and packages the application locally. The installer is written to `Output\\LiveRecorder-Setup-1.0.0-beta.1-x64.exe`.
+Build natively on Windows x64 using Python 3.11 x64, Node.js 24 x64, the MSYS2 UCRT64 toolchain, and Inno Setup. First build the pinned LGPL FFmpeg/FFprobe bundle with `bash tools/ffmpeg/build-windows.sh`, then run `windows\\build-oneclick.bat` from Command Prompt. The script builds the frontend and packages the application locally. The installer is written to `Output\\LiveRecorder-Setup-1.0.0-beta.2-x64.exe`.
 
 #### 2. Windows ARM64
 
@@ -182,7 +182,7 @@ The resulting archive is `dist/LiveRecorder-linux-aarch64.tar.gz`. Build on nati
 
 ### Version and validation
 
-The current version is **1.0.0-beta.1**. Each platform package must be built and tested on its target operating system and CPU architecture. Passing CI, completing a build, and confirming reliable real-world recording are separate validation stages.
+The current version is **1.0.0-beta.2**. See [CHANGELOG.md](CHANGELOG.md) for release notes. Each platform package must be built and tested on its target operating system and CPU architecture. Passing CI, completing a build, and confirming reliable real-world recording are separate validation stages.
 ### License
 
 The original Live Recorder project code is licensed under GNU LGPL v3.0 only (`LGPL-3.0-only`). FFmpeg and other third-party dependencies remain under their respective licenses. See `LICENSE`, `COPYING.LESSER`, `COPYING`, and `THIRD_PARTY_NOTICES.md`.
