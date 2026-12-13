@@ -17,7 +17,7 @@ cd "$WORK/source"
   --target-os=mingw32 --arch=aarch64 \
   --pkg-config=pkg-config \
   --disable-gpl --disable-nonfree --disable-autodetect \
-  --disable-debug --disable-doc --enable-shared --disable-static \
+  --disable-debug --disable-doc --disable-asm --enable-shared --disable-static \
   --enable-w32threads --enable-schannel \
   --enable-ffmpeg --enable-ffprobe
 make -j"${BUILD_JOBS:-2}"
