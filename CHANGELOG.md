@@ -24,7 +24,7 @@ All notable changes to Live Recorder are documented here.
 
 ### License
 - Keep the original project license as LGPL-3.0-only.
-- Keep the existing COPYING, COPYING.LESSER, and third-party notices unchanged.
+- Preserve the upstream COPYING and COPYING.LESSER license texts; update third-party notices for beta.2 and clarify the prerelease dependency-inventory status.
 
 ---
 
@@ -46,4 +46,4 @@ All notable changes to Live Recorder are documented here.
 ### 文档与许可证
 - 同步更新中英文 README、版本号和平台打包说明。
 - 明确区分 CI 检查通过、安装包构建成功和实际录制稳定性验证。
-- 保留 Live Recorder 原创项目代码的 LGPL-3.0-only 许可证，不改变第三方依赖各自的许可证。
+- 保留 Live Recorder 原创项目代码的 LGPL-3.0-only 许可证及原有 COPYING、COPYING.LESSER 许可证正文；同步更新第三方声明，不改变第三方依赖各自的许可证。
