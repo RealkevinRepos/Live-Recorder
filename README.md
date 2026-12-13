@@ -35,7 +35,7 @@ Live Recorder is built around **direct live-stream capture, not video transcodin
 
 ### Build on your own platform
 
-Official test and release packages are built on native GitHub Actions runners for Windows x64, macOS Apple Silicon arm64, and Linux x64. Download a published package from the GitHub Releases page when available. The following instructions are for maintainers who want to build locally; use native toolchains and matching Python, Node.js, FFmpeg, and FFprobe binaries.
+Official packages are built on native GitHub Actions runners for Windows x64, macOS Apple Silicon arm64, and Linux x64. Windows provides an installer and a portable ZIP containing the icon-bearing LiveRecorder.exe; macOS provides a standard LiveRecorder.app bundle with an ICNS icon; Linux provides an executable bundle with a PNG icon and a desktop-menu installation script. Download published packages from GitHub Releases when available. The following instructions are for maintainers who want to build locally; use native toolchains and matching Python, Node.js, FFmpeg, and FFprobe binaries.
 
 #### 1. Windows x64
 
@@ -88,7 +88,7 @@ bash tools/ffmpeg/build-unix.sh macos-arm64
 python tools/build-native.py
 ```
 
-The build directory is `dist/LiveRecorder`. The archive is `dist/LiveRecorder-darwin-arm64.zip`. Extract it and run the `LiveRecorder` executable inside the directory.
+The output is `dist/LiveRecorder.app`, packaged as `dist/LiveRecorder-darwin-arm64.zip`. Extract it and drag LiveRecorder.app into Applications; launch it from Finder or Launchpad. The app bundle includes the Live Recorder icon. This build is not code-signed or notarized, so macOS may show its normal first-open security warning.
 
 #### 4. macOS Intel (x86_64)
 
@@ -141,7 +141,7 @@ bash tools/ffmpeg/build-unix.sh linux-x64
 python tools/build-native.py
 ```
 
-The resulting archive is `dist/LiveRecorder-linux-x86_64.tar.gz`. On other distributions, install the equivalent compiler toolchain, `patchelf`, GnuTLS development package, Python, and Node.js packages.
+The resulting archive is `dist/LiveRecorder-linux-x86_64.tar.gz`. Extract it and run `./LiveRecorder/LiveRecorder`, or run `./LiveRecorder/install-desktop-entry.sh` to add a menu entry with the application icon for the current user. On other distributions, install the equivalent compiler toolchain, `patchelf`, GnuTLS development package, Python, and Node.js packages.
 
 #### 6. Linux ARM64 (aarch64)
 

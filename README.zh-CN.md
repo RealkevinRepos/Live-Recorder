@@ -33,7 +33,7 @@ Live Recorder 的核心是**直接录制直播流，而不是对视频进行转�
 
 ### 在自己的平台上构建
 
-官方测试包和发布包通过 GitHub Actions 原生运行环境构建，当前计划覆盖 Windows x64、macOS Apple Silicon arm64 和 Linux x64。正式发布后可从 GitHub Releases 页面下载。以下步骤供需要本机构建的维护者使用，请确保工具链以及 Python、Node.js、FFmpeg 和 FFprobe 与目标系统架构匹配。
+官方构建包通过 GitHub Actions 原生运行环境构建，覆盖 Windows x64、macOS Apple Silicon arm64 和 Linux x64。Windows 提供安装程序和便携版 ZIP（内含带图标的 LiveRecorder.exe）；macOS 提供标准的 LiveRecorder.app 应用包及应用图标；Linux 提供可执行程序、PNG 图标和桌面菜单安装脚本。正式发布后可从 GitHub Releases 页面下载。以下步骤供需要本机构建的维护者使用，请确保工具链以及 Python、Node.js、FFmpeg 和 FFprobe 与目标系统架构匹配。
 
 #### 1. Windows x64
 
@@ -86,7 +86,7 @@ bash tools/ffmpeg/build-unix.sh macos-arm64
 python tools/build-native.py
 ```
 
-成功后，打包目录位于 `dist/LiveRecorder`，压缩包为 `dist/LiveRecorder-darwin-arm64.zip`。解压后运行目录中的 `LiveRecorder`。
+成功后生成标准应用包 `dist/LiveRecorder.app`，压缩包为 `dist/LiveRecorder-darwin-arm64.zip`。解压后将 LiveRecorder.app 拖入“应用程序”文件夹，即可从 Finder 或 Launchpad 启动，应用包带有 Live Recorder 图标。当前构建未进行代码签名和公证，首次打开时 macOS 可能显示常规安全提示。
 
 #### 4. macOS Intel（x86_64）
 
@@ -139,7 +139,7 @@ bash tools/ffmpeg/build-unix.sh linux-x64
 python tools/build-native.py
 ```
 
-成功后，压缩包为 `dist/LiveRecorder-linux-x86_64.tar.gz`。其他 Linux 发行版请安装对应的编译工具、GnuTLS 开发包和 Python/Node.js。
+成功后，压缩包为 `dist/LiveRecorder-linux-x86_64.tar.gz`。解压后可直接运行 `./LiveRecorder/LiveRecorder`；也可执行 `./LiveRecorder/install-desktop-entry.sh`，将带图标的 Live Recorder 添加到当前用户的应用程序菜单。其他 Linux 发行版请安装对应的编译工具、GnuTLS 开发包和 Python/Node.js。
 
 #### 6. Linux ARM64（aarch64）
 
@@ -174,7 +174,7 @@ python tools/build-native.py
 
 - 默认 Web 地址：`http://127.0.0.1:8088`。
 - Windows 用户数据和配置默认保存在 `%LOCALAPPDATA%\LiveRecorder`。
-- Windows 默认录制目录为 `%USERPROFILE%\Videos\LiveRecorder)，首次启动时可以选择其他目录。
+- Windows 默认录制目录为 `%USERPROFILE%\Videos\LiveRecorder`，首次启动时可以选择其他目录。
 - 其他平台的用户数据目录由当前运行环境及应用配置决定。
 - 录制需要稳定可访问的直播源、可用的 FFmpeg/FFprobe 和足够的磁盘空间。
 

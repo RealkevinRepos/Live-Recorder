@@ -43,11 +43,15 @@ jobs:
         shell: pwsh
         run: |
           $installer = Get-Item "Output/LiveRecorder-Setup-1.0.0-beta.2-x64.exe"
+          $portable = Get-Item "Output/LiveRecorder-Windows-x64-portable.zip"
           if ($installer.Length -lt 1MB) { throw 'Windows installer is missing or unexpectedly small.' }
+          if ($portable.Length -lt 1MB) { throw 'Windows portable package is missing or unexpectedly small.' }
       - uses: actions/upload-artifact@v5
         with:
           name: LiveRecorder-Windows-x64
-          path: Output/LiveRecorder-Setup-1.0.0-beta.2-x64.exe
+          path: |
+            Output/LiveRecorder-Setup-1.0.0-beta.2-x64.exe
+            Output/LiveRecorder-Windows-x64-portable.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -87,7 +91,10 @@ jobs:
         run: |
           python tools/build-native.py
           test -s dist/LiveRecorder-darwin-arm64.zip
-          test -x dist/LiveRecorder/LiveRecorder
+          test -d "dist/LiveRecorder.app"
+          test -s "dist/LiveRecorder.app/Contents/Info.plist"
+          test -s "dist/LiveRecorder.app/Contents/Resources/LiveRecorder.icns"
+          test -x "dist/LiveRecorder.app/Contents/MacOS/LiveRecorder"
           FFMPEG_PATH="$(find dist/LiveRecorder -type f -path '*/vendor/ffmpeg/bin/ffmpeg' -print -quit)"
           FFPROBE_PATH="$(find dist/LiveRecorder -type f -path '*/vendor/ffmpeg/bin/ffprobe' -print -quit)"
           test -n "$FFMPEG_PATH"
@@ -140,6 +147,8 @@ jobs:
           python tools/build-native.py
           test -s dist/LiveRecorder-linux-x86_64.tar.gz
           test -x dist/LiveRecorder/LiveRecorder
+          test -s dist/LiveRecorder/LiveRecorder.png
+          test -x dist/LiveRecorder/install-desktop-entry.sh
           FFMPEG_PATH="$(find dist/LiveRecorder -type f -path '*/vendor/ffmpeg/bin/ffmpeg' -print -quit)"
           FFPROBE_PATH="$(find dist/LiveRecorder -type f -path '*/vendor/ffmpeg/bin/ffprobe' -print -quit)"
           test -n "$FFMPEG_PATH"

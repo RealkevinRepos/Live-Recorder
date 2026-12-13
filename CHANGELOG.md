@@ -4,6 +4,12 @@ All notable changes to Live Recorder are documented here.
 
 ## [1.0.0-beta.2] - 2026-12-13
 
+### Desktop packaging refinements
+- Package macOS as a standard Finder-launchable LiveRecorder.app bundle with a generated ICNS icon.
+- Add the project icon to the Windows executable and provide a portable Windows ZIP alongside the installer.
+- Include a Linux executable bundle, PNG application icon, and per-user desktop-menu installation script.
+- Fix Linux runtime dependency discovery by exposing the staged FFmpeg library directory to ldd during recursive dependency scanning.
+
 ### Build and release
 - Add native GitHub Actions build jobs for Windows x64, macOS Apple Silicon arm64, and Linux x64.
 - Publish a GitHub Release only after all three platform builds complete successfully.
