@@ -35,7 +35,7 @@ Live Recorder is built around **direct live-stream capture, not video transcodin
 
 ### Build on your own platform
 
-Build the application on the operating system and CPU architecture where you plan to run it. Use native toolchains and matching Python, Node.js, FFmpeg, and FFprobe binaries. End users should build locally on their own platform rather than using GitHub Actions.
+Official test and release packages are built on native GitHub Actions runners for Windows x64, macOS Apple Silicon arm64, and Linux x64. Download a published package from the GitHub Releases page when available. The following instructions are for maintainers who want to build locally; use native toolchains and matching Python, Node.js, FFmpeg, and FFprobe binaries.
 
 #### 1. Windows x64
 

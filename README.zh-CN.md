@@ -33,7 +33,7 @@ Live Recorder 的核心是**直接录制直播流，而不是对视频进行转�
 
 ### 在自己的平台上构建
 
-请在实际运行 Live Recorder 的操作系统和 CPU 架构上进行本机构建，使用对应平台的原生工具链，以及架构匹配的 Python、Node.js、FFmpeg 和 FFprobe。普通用户应在自己的平台上构建，不需要通过 GitHub Actions 构建。
+官方测试包和发布包通过 GitHub Actions 原生运行环境构建，当前计划覆盖 Windows x64、macOS Apple Silicon arm64 和 Linux x64。正式发布后可从 GitHub Releases 页面下载。以下步骤供需要本机构建的维护者使用，请确保工具链以及 Python、Node.js、FFmpeg 和 FFprobe 与目标系统架构匹配。
 
 #### 1. Windows x64
 

@@ -1,17 +1,6 @@
-name: Build macOS Apple Silicon arm64
+name: Manual macOS Apple Silicon fallback build
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'app/**'
-      - 'frontend/**'
-      - 'windows/launcher.py'
-      - 'windows/requirements-build.txt'
-      - 'requirements.txt'
-      - 'tools/build-native.py'
-      - 'tools/ffmpeg/**'
-      - '.github/workflows/build-macos-arm64.yml'
   workflow_dispatch:
 
 permissions:
@@ -48,7 +37,7 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: |
-          npm ci --no-audit --no-fund
+          npm install --no-audit --no-fund
           npm run build
 
       - name: Build and verify LGPL FFmpeg for macOS ARM64

@@ -16,9 +16,18 @@ jobs:
           python-version: '3.11'
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '20'
+          node-version: '24'
       - name: Python syntax check
         run: python -m compileall -q app windows/launcher.py
+      - name: Python unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Verify project license files
+        run: |
+          test -s LICENSE
+          test -s COPYING
+          test -s COPYING.LESSER
+          test -s THIRD_PARTY_NOTICES.md
+          grep -q 'SPDX-License-Identifier: LGPL-3.0-only' LICENSE
       - name: Frontend install and production build
         working-directory: frontend
         run: |
