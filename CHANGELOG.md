@@ -25,3 +25,25 @@ All notable changes to Live Recorder are documented here.
 ### License
 - Keep the original project license as LGPL-3.0-only.
 - Keep the existing COPYING, COPYING.LESSER, and third-party notices unchanged.
+
+---
+
+## [1.0.0-beta.2] - 2026-12-13（简体中文）
+
+### 桌面程序打包
+- macOS 改为标准的 `LiveRecorder.app` 应用包，生成并嵌入 ICNS 应用图标，可从 Finder 或 Launchpad 启动。
+- Windows x64 可执行程序嵌入项目图标，同时提供安装程序和便携版 ZIP。
+- Linux x64 提供独立可执行程序包、PNG 图标及当前用户桌面菜单安装脚本。
+- 修复 Linux 打包阶段的 FFmpeg 动态库依赖扫描，使扫描过程能够找到随包提供的 FFmpeg 共享库。
+
+### 构建与发布
+- 增加 Windows x64、macOS Apple Silicon ARM64、Linux x64 三个平台的原生构建矩阵。
+- 只有三个平台的构建任务全部成功后，才允许生成 GitHub Release。
+- 统一 CI 和原生构建使用的 Node.js 版本。
+- 增加 HLS 辅助函数单元测试、Python 语法检查及许可证文件检查。
+- 改进 macOS FFmpeg 动态库依赖路径处理，并增加 Linux 打包工具检查。
+
+### 文档与许可证
+- 同步更新中英文 README、版本号和平台打包说明。
+- 明确区分 CI 检查通过、安装包构建成功和实际录制稳定性验证。
+- 保留 Live Recorder 原创项目代码的 LGPL-3.0-only 许可证，不改变第三方依赖各自的许可证。
