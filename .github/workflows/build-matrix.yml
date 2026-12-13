@@ -1,5 +1,4 @@
 name: Native build matrix
-# Beta.2 release matrix: Windows x64/ARM64, macOS Intel/Apple Silicon, Linux x64/ARM64.
 
 on:
   push:
@@ -54,9 +53,10 @@ jobs:
             os: windows
             architecture: x64
             msystem: MINGW64
-            packages: base-devel mingw-w64-x86_64-toolchain mingw-w64-x86_64-pkgconf
-            ffmpeg_script: tools/ffmpeg/build-windows-x64.sh
-            shell: msys2 {0}
+            packages: |
+              base-devel
+              mingw-w64-x86_64-toolchain
+              mingw-w64-x86_64-pkgconf
             artifact: LiveRecorder-Windows-x64
             artifact_path: |
               Output/LiveRecorder-Setup-1.0.0-beta.2-x64.exe
@@ -67,9 +67,10 @@ jobs:
             os: windows
             architecture: arm64
             msystem: CLANGARM64
-            packages: base-devel mingw-w64-clang-aarch64-toolchain mingw-w64-clang-aarch64-pkgconf
-            ffmpeg_script: tools/ffmpeg/build-windows-arm64.sh
-            shell: msys2 {0}
+            packages: |
+              base-devel
+              mingw-w64-clang-aarch64-toolchain
+              mingw-w64-clang-aarch64-pkgconf
             artifact: LiveRecorder-Windows-arm64
             artifact_path: |
               Output/LiveRecorder-Setup-1.0.0-beta.2-arm64.exe
@@ -79,7 +80,6 @@ jobs:
             runner: macos-15-intel
             os: macos
             architecture: x64
-            shell: bash
             artifact: LiveRecorder-macOS-x64
             artifact_path: dist/LiveRecorder-darwin-x86_64.zip
           - name: macOS Apple Silicon ARM64
@@ -87,7 +87,6 @@ jobs:
             runner: macos-15
             os: macos
             architecture: arm64
-            shell: bash
             artifact: LiveRecorder-macOS-arm64
             artifact_path: dist/LiveRecorder-darwin-arm64.zip
           - name: Linux x64
@@ -95,7 +94,6 @@ jobs:
             runner: ubuntu-24.04
             os: linux
             architecture: x64
-            shell: bash
             artifact: LiveRecorder-Linux-x64
             artifact_path: dist/LiveRecorder-linux-x86_64.tar.gz
           - name: Linux ARM64
@@ -103,7 +101,6 @@ jobs:
             runner: ubuntu-24.04-arm
             os: linux
             architecture: arm64
-            shell: bash
             artifact: LiveRecorder-Linux-arm64
             artifact_path: dist/LiveRecorder-linux-aarch64.tar.gz
     runs-on: ${{ matrix.runner }}
@@ -134,7 +131,7 @@ jobs:
         with:
           node-version: '24'
           architecture: ${{ matrix.architecture }}
-      - name: Install native dependencies
+      - name: Install Linux dependencies
         if: matrix.os == 'linux'
         run: |
           sudo apt-get update
@@ -142,7 +139,7 @@ jobs:
       - name: Install macOS assembler
         if: matrix.os == 'macos'
         run: brew install nasm
-      - name: Install Python build dependencies
+      - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r windows/requirements-build.txt
@@ -151,12 +148,20 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm run build
-      - name: Build and verify LGPL FFmpeg
-        shell: ${{ matrix.shell }}
+      - name: Build Windows x64 FFmpeg
+        if: matrix.target == 'windows-x64'
+        shell: 'msys2 {0}'
+        run: bash tools/ffmpeg/build-windows-x64.sh
+      - name: Build Windows ARM64 FFmpeg
+        if: matrix.target == 'windows-arm64'
+        shell: 'msys2 {0}'
+        run: bash tools/ffmpeg/build-windows-arm64.sh
+      - name: Build Unix FFmpeg
+        if: matrix.os != 'windows'
         run: |
           if [[ "${{ matrix.os }}" == "linux" ]]; then export BUILD_JOBS=2; else export BUILD_JOBS=3; fi
-          bash "${{ matrix.ffmpeg_script || format('tools/ffmpeg/build-unix.sh {0}', matrix.target) }}"
-      - name: Install Inno Setup
+          bash tools/ffmpeg/build-unix.sh ${{ matrix.target }}
+      - name: Install Inno Setup x64
         if: matrix.target == 'windows-x64'
         shell: pwsh
         run: |
@@ -183,16 +188,14 @@ jobs:
         run: windows\build-arm64.bat
       - name: Package macOS and Linux
         if: matrix.os == 'macos' || matrix.os == 'linux'
-        run: |
-          python tools/build-native.py
-          find dist -maxdepth 2 -type f -print
-      - name: Verify Windows x64 packages
+        run: python tools/build-native.py
+      - name: Verify Windows x64
         if: matrix.target == 'windows-x64'
         shell: pwsh
         run: |
           if ((Get-Item "Output/LiveRecorder-Setup-1.0.0-beta.2-x64.exe").Length -lt 1MB) { throw "Installer missing or too small." }
           if ((Get-Item "Output/LiveRecorder-Windows-x64-portable.zip").Length -lt 1MB) { throw "Portable package missing or too small." }
-      - name: Verify Windows ARM64 packages
+      - name: Verify Windows ARM64
         if: matrix.target == 'windows-arm64'
         shell: pwsh
         run: |
