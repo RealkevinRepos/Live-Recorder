@@ -35,7 +35,7 @@ Live Recorder is built around **direct live-stream capture, not video transcodin
 
 ### Build on your own platform
 
-Official packages are built on native GitHub Actions runners for Windows x64, macOS Apple Silicon arm64, and Linux x64. Windows provides an installer and a portable ZIP containing the icon-bearing LiveRecorder.exe; macOS provides a standard LiveRecorder.app bundle with an ICNS icon; Linux provides an executable bundle with a PNG icon and a desktop-menu installation script. Download published packages from GitHub Releases when available. The following instructions are for maintainers who want to build locally; use native toolchains and matching Python, Node.js, FFmpeg, and FFprobe binaries.
+Official packages are built on native GitHub Actions runners for Windows x64, macOS Apple Silicon arm64, and Linux x64. Windows provides an installer and a portable ZIP containing the icon-bearing LiveRecorder.exe; macOS provides a standard LiveRecorder.app bundle with an ICNS icon; Linux provides an executable bundle with a PNG icon and a desktop-menu installation script. Download beta prerelease packages from [GitHub Releases](https://github.com/RealkevinRepos/Live-Recorder/releases). The following instructions are for maintainers who want to build locally; use native toolchains and matching Python, Node.js, FFmpeg, and FFprobe binaries.
 
 #### 1. Windows x64
 
@@ -182,7 +182,7 @@ The resulting archive is `dist/LiveRecorder-linux-aarch64.tar.gz`. Build on nati
 
 ### Version and validation
 
-The current version is **1.0.0-beta.2**. See [CHANGELOG.md](CHANGELOG.md) for release notes. Each platform package must be built and tested on its target operating system and CPU architecture. Passing CI, completing a build, and confirming reliable real-world recording are separate validation stages.
+The current version is **1.0.0-beta.2**. See the bilingual [CHANGELOG.md](CHANGELOG.md) for release notes. Each platform package must be built and tested on its target operating system and CPU architecture. Passing CI, completing a build, and confirming reliable real-world recording are separate validation stages.
 ### License
 
 The original Live Recorder project code is licensed under GNU LGPL v3.0 only (`LGPL-3.0-only`). FFmpeg and other third-party dependencies remain under their respective licenses. See `LICENSE`, `COPYING.LESSER`, `COPYING`, and `THIRD_PARTY_NOTICES.md`.
