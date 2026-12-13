@@ -170,6 +170,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
         with:
           path: release-assets
@@ -177,5 +178,8 @@ jobs:
         run: find release-assets -type f -maxdepth 3 -print
       - uses: softprops/action-gh-release@v2
         with:
+          name: Live Recorder 1.0.0-beta.2
           body_path: CHANGELOG.md
+          prerelease: true
+          fail_on_unmatched_files: true
           files: release-assets/**
