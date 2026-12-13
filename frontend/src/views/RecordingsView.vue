@@ -16,8 +16,8 @@
       </el-table-column>
       <el-table-column :label="t('媒体时长')" width="150">
         <template #default="{row}">
-          {{ formatDuration(row.media_duration ?? row.actual_duration) }}
-          <span v-if="row.planned_duration" class="subtext"> / {{ t('计划') }} {{ formatDuration(row.planned_duration) }}</span>
+          {{ formatDuration(row.media_duration ?? row.actual_duration,locale.value) }}
+          <span v-if="row.planned_duration" class="subtext"> / {{ t('计划') }} {{ formatDuration(row.planned_duration,locale.value) }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="started_at" :label="t('开始时间')" min-width="165" />
@@ -40,7 +40,7 @@
                 <el-button v-if="logs[row.id]?.start + logs[row.id]?.lines?.length < logs[row.id]?.total" link type="primary" :loading="logs[row.id]?.loading" @click="loadNewer(row.id)">{{t('更新日志')}}</el-button>
               </div>
             </div>
-            <pre>{{ logs[row.id]?.lines?.join('\n') || '暂无日志' }}</pre>
+            <pre>{{ logs[row.id]?.lines?.join('\n') || t('暂无日志') }}</pre>
             <div v-if="row.error" class="error-text">{{ row.error }}</div>
           </div>
         </template>
@@ -53,10 +53,11 @@ import { inject, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, formatDuration, formatSize, statusText } from '../lib/api'
 const t=inject('t',x=>x)
+const locale=inject('locale',{value:'zh-CN'})
 const props=defineProps({refreshToken:{type:Number,default:0}}),emit=defineEmits(['refresh'])
 const rows=ref([]),logs=ref({}),expandedKeys=ref([]),tableRef=ref()
 async function load(){try{rows.value=await api('/recordings')}catch(e){ElMessage.error(e.message)}}
-function logInfo(id){const x=logs.value[id];return x?`日志 ${x.start+1}-${x.start+x.lines.length} / ${x.total} 行`:'正在读取日志…'}
+function logInfo(id){const x=logs.value[id];return x?`${t('日志')} ${x.start+1}-${x.start+x.lines.length} / ${x.total} ${t('行')}`:t('正在读取日志…')}
 async function fetchLog(id,query,mode='replace'){
   const old=logs.value[id]||{lines:[],start:0,total:0}
   logs.value={...logs.value,[id]:{...old,loading:true}}
