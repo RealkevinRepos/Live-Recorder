@@ -1,6 +1,6 @@
 <div align="center">
   <h1>Live Recorder</h1>
-  <p><strong>Version 1.0.0-beta.2</strong></p>
+  <p><strong>版本 1.0.0-beta.2</strong></p>
   <p><a href="README.md">English</a> | <strong>简体中文</strong></p>
 </div>
 
@@ -33,7 +33,7 @@ Live Recorder 的核心是**直接录制直播流，而不是对视频进行转�
 
 ### 在自己的平台上构建
 
-官方构建包通过 GitHub Actions 原生运行环境构建，覆盖 Windows x64、macOS Apple Silicon arm64 和 Linux x64。Windows 提供安装程序和便携版 ZIP（内含带图标的 LiveRecorder.exe）；macOS 提供标准的 LiveRecorder.app 应用包及应用图标；Linux 提供可执行程序、PNG 图标和桌面菜单安装脚本。正式发布后可从 GitHub Releases 页面下载。以下步骤供需要本机构建的维护者使用，请确保工具链以及 Python、Node.js、FFmpeg 和 FFprobe 与目标系统架构匹配。
+官方构建包通过 GitHub Actions 原生运行环境构建，覆盖 Windows x64、macOS Apple Silicon arm64 和 Linux x64。Windows 提供安装程序和便携版 ZIP（内含带图标的 LiveRecorder.exe）；macOS 提供标准的 LiveRecorder.app 应用包及应用图标；Linux 提供可执行程序、PNG 图标和桌面菜单安装脚本。Beta 预览版可从 [GitHub Releases](https://github.com/RealkevinRepos/Live-Recorder/releases) 下载。以下步骤供需要本机构建的维护者使用，请确保工具链以及 Python、Node.js、FFmpeg 和 FFprobe 与目标系统架构匹配。
 
 #### 1. Windows x64
 
@@ -180,7 +180,7 @@ python tools/build-native.py
 
 ### 版本与验证说明
 
-当前版本为 **1.0.0-beta.2**。版本更新内容见 [CHANGELOG.md](CHANGELOG.md)。不同平台的安装包必须分别在对应操作系统和 CPU 架构上构建并测试。CI 通过、构建成功和实际录制稳定是不同的验证阶段；请勿将尚未完成的平台构建描述为已发布或已验证。
+当前版本为 **1.0.0-beta.2**。中英文版本更新说明见 [CHANGELOG.md](CHANGELOG.md)。不同平台的安装包必须分别在对应操作系统和 CPU 架构上构建并测试。CI 通过、构建成功和实际录制稳定是不同的验证阶段；请勿将尚未完成的平台构建描述为已发布或已验证。
 
 ### 许可证
 
