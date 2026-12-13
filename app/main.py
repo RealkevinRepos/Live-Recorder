@@ -736,7 +736,7 @@ async def recording_worker(rid, source, output_path, end_at=None):
         await asyncio.gather(monitor, return_exceptions=True)
         final_hls = clear_hls_state(rid)
         final_record = get_recording(rid)
-        append_monitor_log("task_stopped", {"recording_id":rid,"channel":source.get("name"),"status":final_record.get("status") if final_record else status_value,"hls_final":final_hls})
+        append_monitor_log("task_cleanup", {"recording_id":rid,"channel":source.get("name"),"status":final_record.get("status") if final_record else status_value,"hls_final":final_hls,"live_state_cleared":True})
         recording_progress.pop(rid, None)
         active_processes.pop(rid, None)
         stop_events.pop(rid, None)
@@ -920,7 +920,7 @@ async def monitor_log_loop():
             hls_channels = snapshot["hls_channels"]
             signature = (
                 tuple((item["recording_id"], item["status"]) for item in recordings),
-                tuple((item.get("recording_id"), item.get("playlist_failures"), item.get("failed_segments"), item.get("lost_segments"), bool(item.get("buffer_waiting_workers")), item.get("global_buffer_full"), item.get("global_pending_full"), item.get("queue_backpressure_active"), item.get("last_error")) for item in hls_channels),
+                tuple((item.get("recording_id"), item.get("playlist_failures"), item.get("playlist_recoveries"), item.get("failed_segments"), item.get("lost_segments"), bool(item.get("buffer_waiting_workers")), item.get("global_buffer_full"), item.get("global_pending_full"), item.get("queue_backpressure_active"), item.get("last_error")) for item in hls_channels),
             )
             if signature != last_signature:
                 if last_signature is not None or recordings:
@@ -931,7 +931,7 @@ async def monitor_log_loop():
                         ],
                         "hls_channels": [
                             {"recording_id": item.get("recording_id"), "channel": item.get("channel"),
-                             "playlist_failures": item.get("playlist_failures"), "failed_segments": item.get("failed_segments"),
+                             "playlist_failures": item.get("playlist_failures"), "playlist_recoveries": item.get("playlist_recoveries"), "failed_segments": item.get("failed_segments"),
                              "lost_segments": item.get("lost_segments"), "buffer_waiting_workers": item.get("buffer_waiting_workers"),
                              "global_buffer_full": item.get("global_buffer_full"), "global_pending_full": item.get("global_pending_full"),
                              "queue_backpressure_active": item.get("queue_backpressure_active"),
