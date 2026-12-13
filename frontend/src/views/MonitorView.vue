@@ -67,6 +67,12 @@
         <el-table-column :label="t('下载队列')" width="95">
           <template #default="{row}">{{ row.queue_size || 0 }} / {{ row.queue_limit || 18 }}</template>
         </el-table-column>
+        <el-table-column :label="t('缓存等待')" width="90">
+          <template #default="{row}">{{ row.buffer_waiting_workers || 0 }}</template>
+        </el-table-column>
+        <el-table-column :label="t('队列受限次数')" width="110">
+          <template #default="{row}">{{ row.queue_backpressure_events || 0 }}</template>
+        </el-table-column>
         <el-table-column :label="t('待处理分片')" width="105">
           <template #default="{row}">{{ row.pending_segments || 0 }}</template>
         </el-table-column>
