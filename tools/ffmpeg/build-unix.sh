@@ -17,7 +17,7 @@ if [[ "$TARGET" == macos-* ]]; then
   TLS_ARGS+=(--enable-securetransport)
   RPATH='-Wl,-rpath,@loader_path/../lib'
 else
-  TLS_ARGS+=(--enable-securetransport)
+  TLS_ARGS+=(--enable-gnutls)
   RPATH='-Wl,-rpath,$ORIGIN/../lib'
 fi
 ./configure \
