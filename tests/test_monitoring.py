@@ -62,6 +62,7 @@ class MonitoringTests(unittest.TestCase):
         cleanup_monitor_logs(7)
         self.assertFalse(old_path.exists())
         self.assertTrue(retained_path.exists())
+        self.assertEqual(list_monitor_log_dates(), [f"{retained_day:%Y-%m-%d}"])
 
 
 if __name__ == "__main__":
