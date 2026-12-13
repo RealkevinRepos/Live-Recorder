@@ -24,7 +24,8 @@ Live Recorder is built around **direct live-stream capture, not video transcodin
 
 - **Direct recording with minimal processing** — captures the incoming stream without re-encoding the video, helping avoid unnecessary CPU load and quality loss.
 - **Dedicated HLS/M3U8 segment handling** — downloads live segments and writes them in sequence; RTSP and HTTP/HTTPS inputs are handled through FFmpeg, subject to source compatibility.
-- **An integrated recording workflow** — manage channels and groups, import M3U playlists, browse EPG programmes, schedule recordings, monitor tasks and logs, and manage recorded files from one interface.
+- **An integrated recording workflow** — manage channels and groups, import M3U playlists, browse EPG programmes, schedule recordings, monitor live recording activity and HLS download resources, and manage recorded files from one interface.
+- **Dedicated live monitoring and history** — inspect per-channel download concurrency, queues, pending writes, cache reservations, and segment failures/losses. Date-based JSONL monitor logs include 60-second snapshots and state/error events, remain available for 7 days, and can be downloaded.
 - **Configurable recording engine** — adjust task concurrency, HLS download concurrency, buffering limits, and log display limits.
 - **Multilingual interface** — Simplified Chinese, Traditional Chinese, and English.
 
