@@ -160,5 +160,5 @@ jobs:
         run: find release-assets -type f -maxdepth 3 -print
       - uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          body_path: CHANGELOG.md
           files: release-assets/**
