@@ -923,7 +923,8 @@ async def monitor_log_loop():
                 tuple((item.get("recording_id"), item.get("playlist_failures"), item.get("failed_segments"), item.get("lost_segments"), item.get("buffer_waiting_workers"), item.get("pending_slot_waits"), item.get("queue_backpressure_events"), item.get("last_error")) for item in hls_channels),
             )
             if signature != last_signature:
-                append_monitor_log("state_change", {
+                if last_signature is not None or recordings:
+                    append_monitor_log("state_change", {
                     "active_recordings": [
                         {"recording_id": item["recording_id"], "channel": item["channel"], "status": item["status"], "engine": item["engine"]}
                         for item in recordings
@@ -936,7 +937,7 @@ async def monitor_log_loop():
                          "last_error": item.get("last_error")}
                         for item in hls_channels
                     ],
-                })
+                    })
                 last_signature = signature
             if recordings and time.time() - last_snapshot >= 60:
                 append_monitor_log("snapshot", snapshot)
