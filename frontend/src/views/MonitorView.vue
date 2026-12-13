@@ -31,7 +31,9 @@
         <el-table-column :label="t('状态')" width="100">
           <template #default="{row}"><el-tag size="small" :type="row.status==='recording'?'success':row.status==='paused'?'warning':'info'">{{ statusLabel(row.status) }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="engine" :label="t('引擎')" min-width="180" show-overflow-tooltip />
+        <el-table-column :label="t('引擎')" min-width="180" show-overflow-tooltip>
+          <template #default="{row}">{{ t(row.engine) }}</template>
+        </el-table-column>
         <el-table-column :label="t('录制时长')" width="110">
           <template #default="{row}">{{ formatDuration(row.elapsed_seconds, locale.value) }}</template>
         </el-table-column>
