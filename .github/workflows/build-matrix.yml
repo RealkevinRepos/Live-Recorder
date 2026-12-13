@@ -1,4 +1,5 @@
 name: Native build matrix
+# Beta.2 release matrix: Windows x64/ARM64, macOS Intel/Apple Silicon, Linux x64/ARM64.
 
 on:
   push:
