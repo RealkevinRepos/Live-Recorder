@@ -10,7 +10,20 @@ from pathlib import Path
 
 
 def resource_root():
-    return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)).resolve()
+    executable_dir = Path(sys.executable).resolve().parent
+    # PyInstaller macOS .app bundles can place collected data in Contents/Resources
+    # while the bootloader's extraction/runtime directory is Contents/Frameworks.
+    candidates = (
+        base,
+        base.parent / "Resources",
+        executable_dir,
+        executable_dir.parent / "Resources",
+    )
+    for candidate in candidates:
+        if (candidate / "vendor" / "ffmpeg" / "bin").is_dir():
+            return candidate
+    return base
 
 
 BASE = resource_root()

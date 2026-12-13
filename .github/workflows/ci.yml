@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '24'
       - name: Python syntax check
-        run: python -m compileall -q app windows/launcher.py
+        run: python -m compileall -q app tools/build-native.py tools/ffmpeg/bundle-runtime-deps.py windows/launcher.py
       - name: Python unit tests
         run: python -m unittest discover -s tests -v
       - name: Verify project license files
