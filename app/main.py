@@ -850,6 +850,101 @@ async def schedule_loop():
             log.exception("调度循环异常")
         await asyncio.sleep(2)
 
+def build_monitor_snapshot():
+    hls_states = get_hls_states()
+    hls_by_id = {item.get("recording_id"): item for item in hls_states}
+    recordings = []
+    now = time.time()
+    for rid in list(active.keys()):
+        rec = get_recording(rid)
+        if not rec:
+            continue
+        try:
+            output = Path(rec["output_path"])
+            size = output.stat().st_size if output.exists() else int(rec.get("bytes_written") or 0)
+        except Exception:
+            size = int(rec.get("bytes_written") or 0)
+        started = float(rec.get("started_epoch") or now)
+        elapsed = max(0.0, now - started)
+        progress = recording_progress.get(rid, {})
+        current_speed = float(progress.get("current_bytes_per_second") or 0)
+        recordings.append({
+            "recording_id": rid,
+            "channel": rec.get("source_name") or rid,
+            "status": rec.get("status") or "recording",
+            "engine": rec.get("engine") or ("HLS" if rid in hls_by_id else "FFmpeg"),
+            "started_at": rec.get("started_at"),
+            "elapsed_seconds": elapsed,
+            "bytes_written": size,
+            "current_bytes_per_second": current_speed,
+            "average_bytes_per_second": size / elapsed if elapsed > 0 else 0,
+            "file_name": Path(rec["output_path"]).name,
+            "hls": hls_by_id.get(rid),
+        })
+    active_ids = {item["recording_id"] for item in recordings}
+    hls_channels = [dict(item) for item in hls_states if item.get("recording_id") in active_ids]
+    hls_tasks = len(hls_channels)
+    base = hls_channels[0] if hls_channels else {}
+    buffer_limit_mb = setting_int("hls_global_buffer_mb", 512)
+    queue_limit = setting_int("hls_global_queue", 18)
+    payload_slots_limit = int(base.get("global_payload_slots_limit") or max(1, buffer_limit_mb // 128))
+    pending_slots_limit = int(base.get("global_pending_slots_limit") or queue_limit)
+    payload_slots_used = int(base.get("global_payload_slots_used") or 0)
+    pending_slots_used = int(base.get("global_pending_slots_used") or 0)
+    return {
+        "updated_at": iso_now(),
+        "summary": {
+            "active_recordings": len(recordings),
+            "hls_channels": hls_tasks,
+            "total_bytes_written": sum(int(item["bytes_written"]) for item in recordings),
+            "total_bytes_per_second": sum(float(item["current_bytes_per_second"]) for item in recordings),
+            "global_buffer_limit_mb": buffer_limit_mb,
+            "global_buffer_reserved_mb": int(base.get("global_payload_reserved_mb") or 0),
+            "global_payload_slots_used": payload_slots_used,
+            "global_payload_slots_limit": payload_slots_limit,
+            "global_pending_slots_used": pending_slots_used,
+            "global_pending_slots_limit": pending_slots_limit,
+        },
+        "recordings": recordings,
+        "hls_channels": hls_channels,
+    }
+
+
+async def monitor_log_loop():
+    last_snapshot = 0.0
+    last_signature = None
+    while True:
+        try:
+            snapshot = build_monitor_snapshot()
+            recordings = snapshot["recordings"]
+            hls_channels = snapshot["hls_channels"]
+            signature = (
+                tuple((item["recording_id"], item["status"]) for item in recordings),
+                tuple((item.get("recording_id"), item.get("playlist_failures"), item.get("last_error")) for item in hls_channels),
+            )
+            if signature != last_signature:
+                append_monitor_log("state_change", {
+                    "active_recordings": [
+                        {"recording_id": item["recording_id"], "channel": item["channel"], "status": item["status"], "engine": item["engine"]}
+                        for item in recordings
+                    ],
+                    "hls_channels": [
+                        {"recording_id": item.get("recording_id"), "channel": item.get("channel"),
+                         "playlist_failures": item.get("playlist_failures"), "last_error": item.get("last_error")}
+                        for item in hls_channels
+                    ],
+                })
+                last_signature = signature
+            if recordings and time.time() - last_snapshot >= 60:
+                append_monitor_log("snapshot", snapshot)
+                last_snapshot = time.time()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("实时监控采样失败")
+        await asyncio.sleep(2)
+
+
 def cleanup_logs():
     cutoff = time.time() - 7 * 86400
     cleanup_monitor_logs(7)
@@ -1696,6 +1791,27 @@ async def delete_file(path:str):
     p.unlink()
     with db() as c: c.execute("DELETE FROM recordings WHERE output_path=?",(str(p),))
     return {"ok":True}
+@app.get("/api/monitor")
+async def monitor_status():
+    return build_monitor_snapshot()
+
+
+@app.get("/api/monitor/logs/dates")
+async def monitor_log_dates():
+    return {"dates": list_monitor_log_dates()}
+
+
+@app.get("/api/monitor/logs/{date_text}")
+async def download_monitor_log(date_text: str):
+    try:
+        path = monitor_log_path(date_text)
+    except ValueError:
+        raise HTTPException(400, "监控日志日期格式无效")
+    if not path.is_file():
+        raise HTTPException(404, "所选日期没有监控日志")
+    return FileResponse(path, media_type="application/x-ndjson", filename=path.name)
+
+
 @app.get("/api/logs")
 async def logs():
     p=LOG_DIR/"app.log"
