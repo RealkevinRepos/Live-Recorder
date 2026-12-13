@@ -1,9 +1,11 @@
-Package status: Live Recorder 1.0.0-beta.1 Windows x64 build kit prepared.
+Package status: Live Recorder 1.0.0-beta.2 Windows x64 build artifacts successfully produced by the native GitHub Actions build matrix.
 
-The GitHub Actions workflow is manual and targets Windows x64 only. Windows ARM64 is not included; the current FFmpeg build and launcher scripts target x64.
+The beta.2 Windows x64 job completed successfully and produced:
+- Output\LiveRecorder-Setup-1.0.0-beta.2-x64.exe (installer)
+- Output\LiveRecorder-Windows-x64-portable.zip (portable application bundle)
 
-For a local build, run windows\build-oneclick.bat on Windows 10/11 x64. It downloads Python 3.11 x64, Node.js 20 x64, and Inno Setup 6 into the project-local .tools directory. Internet access is required for initial setup. A verified project-built LGPL FFmpeg/FFprobe bundle must first be staged under third_party\ffmpeg\windows-x64.
+The application executable includes the Live Recorder icon. The build uses the pinned project-built LGPL FFmpeg/FFprobe bundle. Windows ARM64 is not included; the current FFmpeg build and launcher scripts target x64.
 
-Expected output: Output\LiveRecorder-Setup-1.0.0-beta.1-x64.exe
+For a local build, use Windows 10/11 x64, Python 3.11 x64, Node.js 24 x64, MSYS2 UCRT64 and Inno Setup 6. Run windows\build-oneclick.bat from Command Prompt. A verified project-built LGPL FFmpeg/FFprobe bundle must be staged under third_party\ffmpeg\windows-x64, or the one-click script will build it from source.
 
-The Windows PE executable and installer have not yet been built or tested. The complete Windows x64 workflow must finish successfully before the build can be called successful.
+Validation boundary: GitHub Actions confirmed successful compilation, packaging and artifact creation. The installer has not thereby been proven on every Windows installation; perform an install-and-launch check on the target machine before relying on it for production recording.

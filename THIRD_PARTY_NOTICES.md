@@ -5,13 +5,13 @@ Live Recorder original project code is licensed under GNU LGPL v3.0 only (`LGPL-
 ## Python runtime dependencies
 
 The backend uses FastAPI, Uvicorn, python-multipart, cryptography and tzdata. Their
-licenses remain those of their respective upstream projects. Exact direct versions are listed in `requirements.txt`; transitive dependency license inventory must be generated from a reproducible lock/install manifest before a formal release.
+licenses remain those of their respective upstream projects. Exact direct versions are listed in `requirements.txt`; transitive dependency license inventory must be generated from a reproducible lock/install manifest before a stable (non-prerelease) release. This beta prerelease does not claim that the complete transitive inventory has been finalized.
 
 ## Frontend runtime/build dependencies
 
 The frontend uses Vue 3, Element Plus and the Element Plus icon package. Build-time
 dependencies include Vite, `@vitejs/plugin-vue` and `unplugin-vue-components`.
-Exact direct versions are listed in `frontend/package.json`. A committed npm lockfile and transitive dependency license inventory are still required before a formal release; retain upstream notices when redistributing generated bundles.
+Exact direct versions are listed in `frontend/package.json`. A committed npm lockfile and transitive dependency license inventory are still required before a stable (non-prerelease) release; this beta prerelease does not claim that the complete transitive inventory has been finalized. Retain upstream notices when redistributing generated bundles.
 
 ## FFmpeg / FFprobe
 
@@ -31,5 +31,5 @@ FFmpeg upstream legal information: https://ffmpeg.org/legal.html
 ## Reference projects
 
 `N_m3u8DL-RE` and `RtspRecServer` were consulted during development. No source code
-from either project is included in this repository's current 1.0.0-beta.1 beta tree.
+from either project is included in this repository's current 1.0.0-beta.2 beta tree.
 Do not treat their licenses as the license for Live Recorder.

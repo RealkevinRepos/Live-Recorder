@@ -43,8 +43,17 @@ cp COPYING.LGPLv2.1 "$STAGE/licenses/"
   else
     echo "Source SHA256: $(shasum -a 256 "$WORK/ffmpeg-${VERSION}.tar.xz" | awk '{print $1}')"
   fi
-  "$STAGE/bin/ffmpeg" -version
-  "$STAGE/bin/ffmpeg" -buildconf
-} > "$STAGE/FFmpeg-build-info.txt" 2>&1
-python3 "$ROOT/tools/ffmpeg/bundle-runtime-deps.py" "$TARGET"
-python3 "$ROOT/tools/ffmpeg/verify.py" "$TARGET"
+} > "$STAGE/FFmpeg-build-info.txt"
+PYTHON_BIN="${PYTHON:-python}"
+command -v "$PYTHON_BIN" >/dev/null 2>&1 || { echo "Python interpreter not found: $PYTHON_BIN" >&2; exit 127; }
+if [[ "$TARGET" == linux-* ]]; then
+  command -v patchelf >/dev/null 2>&1 || { echo "patchelf is required for Linux runtime bundling" >&2; exit 127; }
+  command -v ldd >/dev/null 2>&1 || { echo "ldd is required for Linux runtime bundling" >&2; exit 127; }
+fi
+# Resolve and stage non-OS shared libraries before invoking FFmpeg. On a clean
+# runner the first --version call otherwise exits 127 while GnuTLS dependencies
+# are not yet available in the staged runtime directory.
+"$PYTHON_BIN" "$ROOT/tools/ffmpeg/bundle-runtime-deps.py" "$TARGET"
+"$STAGE/bin/ffmpeg" -version >> "$STAGE/FFmpeg-build-info.txt" 2>&1
+"$STAGE/bin/ffmpeg" -buildconf >> "$STAGE/FFmpeg-build-info.txt" 2>&1
+"$PYTHON_BIN" "$ROOT/tools/ffmpeg/verify.py" "$TARGET"

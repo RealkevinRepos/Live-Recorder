@@ -28,7 +28,7 @@ LOGO_DIR = DATA_DIR / "logos"
 RECORD_LOG_DIR = DATA_DIR / "recording-logs"
 SEGMENT_DIR = DATA_DIR / "segments"
 ASSET_DIR = Path(__file__).resolve().parent
-APP_VERSION = next((candidate.read_text(encoding="utf-8").strip() for candidate in (ASSET_DIR.parent / "VERSION", Path(sys.executable).resolve().parent / "VERSION", ASSET_DIR.parent.parent / "VERSION") if candidate.is_file()), "1.0.0-beta.1")
+APP_VERSION = next((candidate.read_text(encoding="utf-8").strip() for candidate in (ASSET_DIR.parent / "VERSION", Path(sys.executable).resolve().parent / "VERSION", ASSET_DIR.parent.parent / "VERSION") if candidate.is_file()), "1.0.0-beta.2")
 FFPROBE = os.getenv("FFPROBE", "ffprobe")
 MAX_RESTARTS = max(1, min(100, int(os.getenv("MAX_RESTARTS", "20"))))
 LIVE_IDLE_TIMEOUT = max(30, min(600, int(os.getenv("LIVE_IDLE_TIMEOUT", "120"))))
@@ -1308,7 +1308,7 @@ async def sync_epg_now():
                 ("IPv4直连",urllib.request.build_opener(urllib.request.ProxyHandler({}),IPv4HTTPHandler,IPv4HTTPSHandler)),
             ]
             req=urllib.request.Request(url,headers={
-                "User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 LiveRecorder/1.0.0-beta.1",
+                "User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 LiveRecorder/1.0.0-beta.2",
                 "Accept":"application/xml, text/xml, application/gzip, application/octet-stream, */*",
                 # 51zmt 的文档建议下载端启用 GZIP；若响应带 Content-Encoding，下面会解开传输层压缩。
                 "Accept-Encoding":"gzip",

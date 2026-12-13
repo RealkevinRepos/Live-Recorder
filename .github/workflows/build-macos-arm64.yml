@@ -1,17 +1,6 @@
-name: Build macOS Apple Silicon arm64
+name: Manual macOS Apple Silicon fallback build
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'app/**'
-      - 'frontend/**'
-      - 'windows/launcher.py'
-      - 'windows/requirements-build.txt'
-      - 'requirements.txt'
-      - 'tools/build-native.py'
-      - 'tools/ffmpeg/**'
-      - '.github/workflows/build-macos-arm64.yml'
   workflow_dispatch:
 
 permissions:
@@ -48,7 +37,7 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: |
-          npm ci --no-audit --no-fund
+          npm install --no-audit --no-fund
           npm run build
 
       - name: Build and verify LGPL FFmpeg for macOS ARM64
@@ -59,13 +48,20 @@ jobs:
         run: |
           python tools/build-native.py
           test -s dist/LiveRecorder-darwin-arm64.zip
-          file dist/LiveRecorder/LiveRecorder
-          dist/LiveRecorder/vendor/ffmpeg/bin/ffmpeg -version
-          dist/LiveRecorder/vendor/ffmpeg/bin/ffprobe -version
+          test -d dist/LiveRecorder.app
+          test -s dist/LiveRecorder.app/Contents/Info.plist
+          test -s dist/LiveRecorder.app/Contents/Resources/LiveRecorder.icns
+          test -x dist/LiveRecorder.app/Contents/MacOS/LiveRecorder
+          FFMPEG_PATH="$(find dist/LiveRecorder.app -type f -path '*/vendor/ffmpeg/bin/ffmpeg' -print -quit)"
+          FFPROBE_PATH="$(find dist/LiveRecorder.app -type f -path '*/vendor/ffmpeg/bin/ffprobe' -print -quit)"
+          test -n "$FFMPEG_PATH"
+          test -n "$FFPROBE_PATH"
+          "$FFMPEG_PATH" -version
+          "$FFPROBE_PATH" -version
 
       - uses: actions/upload-artifact@v5
         with:
-          name: LiveRecorder-macOS-Apple-Silicon-arm64-beta.1-test
+          name: LiveRecorder-macOS-Apple-Silicon-arm64-beta.2-test
           path: dist/LiveRecorder-darwin-arm64.zip
           if-no-files-found: error
           retention-days: 14

@@ -1,14 +1,14 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0\.."
-set "APP_VERSION=1.0.0-beta.1"
+set "APP_VERSION=1.0.0-beta.2"
 echo ==============================================
 echo Live Recorder %APP_VERSION% - Windows x64 build
 echo ==============================================
 
 if not defined PYTHON_CMD set "PYTHON_CMD=py -3.11"
 %PYTHON_CMD% -c "import struct,sys; assert struct.calcsize('P')==8; print(sys.version)" || (echo [ERROR] Python 3.11 x64 is required.& pause& exit /b 1)
-where node >nul 2>nul || (echo [ERROR] Node.js 20+ is required to build Vue frontend.& pause& exit /b 1)
+where node >nul 2>nul || (echo [ERROR] Node.js 24 is required to build Vue frontend.& pause& exit /b 1)
 where npm >nul 2>nul || (echo [ERROR] npm not found.& pause& exit /b 1)
 
 if not exist windows\.venv %PYTHON_CMD% -m venv windows\.venv
@@ -55,6 +55,9 @@ pyinstaller --noconfirm --clean --onedir --name LiveRecorder --console ^
   windows\launcher.py
 if errorlevel 1 goto :failed
 for %%F in (VERSION LICENSE COPYING.LESSER COPYING THIRD_PARTY_NOTICES.md) do copy /y "%%F" "dist\LiveRecorder\%%F" >nul
+if not exist Output mkdir Output
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Compress-Archive -Path 'dist\LiveRecorder\*' -DestinationPath 'Output\LiveRecorder-Windows-x64-portable.zip' -Force"
+if errorlevel 1 goto :failed
 
 where ISCC >nul 2>nul
 if errorlevel 1 (

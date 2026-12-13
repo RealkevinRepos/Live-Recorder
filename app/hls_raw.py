@@ -37,7 +37,7 @@ def _resolve(parent, child):
 
 def _request(url, timeout=20, byte_range=None, max_bytes=64 * 1024 * 1024):
     headers = {
-        "User-Agent": "LiveRecorder/1.0.0-beta.1",
+        "User-Agent": "LiveRecorder/1.0.0-beta.2",
         "Accept": "*/*",
         "Connection": "keep-alive",
     }

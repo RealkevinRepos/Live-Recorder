@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 cd /d "%~dp0\.."
 set "ROOT=%CD%"
-set "APP_VERSION=1.0.0-beta.1"
+set "APP_VERSION=1.0.0-beta.2"
 set "TOOLS=%ROOT%\.tools"
 set "PYDIR=%TOOLS%\Python311"
 set "NODEDIR=%TOOLS%\node24"

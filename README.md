@@ -1,6 +1,6 @@
 <div align="center">
   <h1>Live Recorder</h1>
-  <p><strong>Version 1.0.0-beta.1</strong></p>
+  <p><strong>Version 1.0.0-beta.2</strong></p>
   <p><strong>English</strong> | <a href="README.zh-CN.md">简体中文</a></p>
 </div>
 
@@ -35,13 +35,13 @@ Live Recorder is built around **direct live-stream capture, not video transcodin
 
 ### Build on your own platform
 
-Build the application on the operating system and CPU architecture where you plan to run it. Use native toolchains and matching Python, Node.js, FFmpeg, and FFprobe binaries. End users should build locally on their own platform rather than using GitHub Actions.
+Official packages are built on native GitHub Actions runners for Windows x64, macOS Apple Silicon arm64, and Linux x64. Windows provides an installer and a portable ZIP containing the icon-bearing LiveRecorder.exe; macOS provides a standard LiveRecorder.app bundle with an ICNS icon; Linux provides an executable bundle with a PNG icon and a desktop-menu installation script. Download beta prerelease packages from [GitHub Releases](https://github.com/RealkevinRepos/Live-Recorder/releases). The following instructions are for maintainers who want to build locally; use native toolchains and matching Python, Node.js, FFmpeg, and FFprobe binaries.
 
 #### 1. Windows x64
 
 **Build natively on Windows x64**
 
-Build natively on Windows x64 using Python 3.11 x64, Node.js 24 x64, the MSYS2 UCRT64 toolchain, and Inno Setup. First build the pinned LGPL FFmpeg/FFprobe bundle with `bash tools/ffmpeg/build-windows.sh`, then run `windows\\build-oneclick.bat` from Command Prompt. The script builds the frontend and packages the application locally. The installer is written to `Output\\LiveRecorder-Setup-1.0.0-beta.1-x64.exe`.
+Build natively on Windows x64 using Python 3.11 x64, Node.js 24 x64, the MSYS2 UCRT64 toolchain, and Inno Setup. First build the pinned LGPL FFmpeg/FFprobe bundle with `bash tools/ffmpeg/build-windows.sh`, then run `windows\\build-oneclick.bat` from Command Prompt. The script builds the frontend and packages the application locally. The installer is written to `Output\\LiveRecorder-Setup-1.0.0-beta.2-x64.exe`.
 
 #### 2. Windows ARM64
 
@@ -88,7 +88,7 @@ bash tools/ffmpeg/build-unix.sh macos-arm64
 python tools/build-native.py
 ```
 
-The build directory is `dist/LiveRecorder`. The archive is `dist/LiveRecorder-darwin-arm64.zip`. Extract it and run the `LiveRecorder` executable inside the directory.
+The output is `dist/LiveRecorder.app`, packaged as `dist/LiveRecorder-darwin-arm64.zip`. Extract it and drag LiveRecorder.app into Applications; launch it from Finder or Launchpad. The app bundle includes the Live Recorder icon. This build is not code-signed or notarized, so macOS may show its normal first-open security warning.
 
 #### 4. macOS Intel (x86_64)
 
@@ -141,7 +141,7 @@ bash tools/ffmpeg/build-unix.sh linux-x64
 python tools/build-native.py
 ```
 
-The resulting archive is `dist/LiveRecorder-linux-x86_64.tar.gz`. On other distributions, install the equivalent compiler toolchain, `patchelf`, GnuTLS development package, Python, and Node.js packages.
+The resulting archive is `dist/LiveRecorder-linux-x86_64.tar.gz`. Extract it and run `./LiveRecorder/LiveRecorder`, or run `./LiveRecorder/install-desktop-entry.sh` to add a menu entry with the application icon for the current user. On other distributions, install the equivalent compiler toolchain, `patchelf`, GnuTLS development package, Python, and Node.js packages.
 
 #### 6. Linux ARM64 (aarch64)
 
@@ -182,7 +182,7 @@ The resulting archive is `dist/LiveRecorder-linux-aarch64.tar.gz`. Build on nati
 
 ### Version and validation
 
-The current version is **1.0.0-beta.1**. Each platform package must be built and tested on its target operating system and CPU architecture. Passing CI, completing a build, and confirming reliable real-world recording are separate validation stages.
+The current version is **1.0.0-beta.2**. See the bilingual [CHANGELOG.md](CHANGELOG.md) for release notes. Each platform package must be built and tested on its target operating system and CPU architecture. Passing CI, completing a build, and confirming reliable real-world recording are separate validation stages.
 ### License
 
 The original Live Recorder project code is licensed under GNU LGPL v3.0 only (`LGPL-3.0-only`). FFmpeg and other third-party dependencies remain under their respective licenses. See `LICENSE`, `COPYING.LESSER`, `COPYING`, and `THIRD_PARTY_NOTICES.md`.
