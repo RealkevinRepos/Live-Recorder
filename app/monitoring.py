@@ -97,7 +97,7 @@ def list_monitor_log_dates() -> list[str]:
 def cleanup_monitor_logs(retention_days: int = 7) -> None:
     if _log_dir is None or not _log_dir.exists():
         return
-    cutoff = _now().date() - timedelta(days=max(1, retention_days))
+    cutoff = _now().date() - timedelta(days=max(0, retention_days - 1))
     for path in _log_dir.glob("hls-monitor-*.jsonl"):
         match = re.fullmatch(r"hls-monitor-(\d{4}-\d{2}-\d{2})\.jsonl", path.name)
         if not match:
