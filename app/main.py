@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from .ts_analyzer import analyze_ts
 from .hls_raw import record_hls_raw, configure_global_limits
+from .monitoring import (append_monitor_log, clear_hls_state, configure_monitoring, get_hls_states, list_monitor_log_dates, monitor_log_path, cleanup_monitor_logs)
 
 DATA_DIR = Path(os.getenv("DATA_DIR", "/data"))
 RECORD_DIR = Path(os.getenv("RECORD_DIR", "/recordings"))
@@ -52,6 +53,8 @@ epg_sync_task = None
 epg_sync_lock = asyncio.Lock()
 active_lock = asyncio.Lock()
 scheduler_task = None
+monitor_task = None
+recording_progress = {}
 
 def db():
     c = sqlite3.connect(DB_PATH, timeout=30)
@@ -390,14 +393,20 @@ async def _wait_for_process(
 
 
 async def _monitor_size(rid: str, output_path: Path, stop_event: asyncio.Event):
-    """Publish file growth promptly without writing identical values to SQLite."""
+    """Publish file growth and a low-cost one-second throughput sample."""
     last_size = None
+    last_sample = time.monotonic()
     while not stop_event.is_set():
         try:
             size = output_path.stat().st_size if output_path.exists() else 0
+            now = time.monotonic()
+            elapsed = max(0.001, now - last_sample)
+            previous = size if last_size is None else last_size
+            recording_progress[rid] = {"current_bytes_per_second": max(0.0, (size - previous) / elapsed), "sampled_at": time.time()}
             if size != last_size:
                 update_recording(rid, bytes_written=size)
                 last_size = size
+            last_sample = now
         except Exception:
             pass
         try:
@@ -725,6 +734,10 @@ async def recording_worker(rid, source, output_path, end_at=None):
         stop_event.set()
         monitor.cancel()
         await asyncio.gather(monitor, return_exceptions=True)
+        final_hls = clear_hls_state(rid)
+        final_record = get_recording(rid)
+        append_monitor_log("task_stopped", {"recording_id":rid,"channel":source.get("name"),"status":final_record.get("status") if final_record else status_value,"hls_final":final_hls})
+        recording_progress.pop(rid, None)
         active_processes.pop(rid, None)
         stop_events.pop(rid, None)
         pause_events.pop(rid, None)
@@ -767,6 +780,7 @@ async def start_recording(source_id, trigger="manual", duration=None):
         task = asyncio.create_task(recording_worker(rid, src, out, end_at))
         active[rid] = task
         append_record_log(rid, f"任务已创建：{src['name']}，计划时长={duration or '手动停止'}")
+        append_monitor_log("task_started", {"recording_id":rid,"channel":src["name"],"protocol":src["protocol"],"started_at":iso_now()})
     return get_recording(rid)
 
 
@@ -838,6 +852,7 @@ async def schedule_loop():
 
 def cleanup_logs():
     cutoff = time.time() - 7 * 86400
+    cleanup_monitor_logs(7)
     for folder in (LOG_DIR, RECORD_LOG_DIR):
         for p in folder.glob("*"):
             try:
@@ -862,7 +877,7 @@ def cleanup_logs():
 
 @asynccontextmanager
 async def lifespan(app):
-    global scheduler_task, epg_sync_task, RECORD_DIR
+    global scheduler_task, epg_sync_task, monitor_task, RECORD_DIR
     init_db()
     with db() as c:
         saved_dir = c.execute("SELECT value FROM settings WHERE key='record_dir'").fetchone()
@@ -870,6 +885,7 @@ async def lifespan(app):
         RECORD_DIR = Path(saved_dir["value"]).expanduser().resolve()
         RECORD_DIR.mkdir(parents=True, exist_ok=True)
     configure_global_limits(setting_int("hls_global_buffer_mb",512),setting_int("hls_global_queue",18))
+    configure_monitoring(LOG_DIR / "hls-monitor", TZ_NAME)
     cleanup_logs()
     with db() as c:
         c.execute(
@@ -878,6 +894,7 @@ async def lifespan(app):
         )
     scheduler_task = asyncio.create_task(schedule_loop())
     epg_sync_task = asyncio.create_task(epg_sync_loop())
+    monitor_task = asyncio.create_task(monitor_log_loop())
     yield
     if epg_sync_task:
         epg_sync_task.cancel()
@@ -904,6 +921,10 @@ async def lifespan(app):
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
+    if monitor_task:
+        monitor_task.cancel()
+        try: await monitor_task
+        except asyncio.CancelledError: pass
 
 
 app=FastAPI(title="Live Recorder",version=APP_VERSION,lifespan=lifespan)
