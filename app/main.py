@@ -920,7 +920,7 @@ async def monitor_log_loop():
             hls_channels = snapshot["hls_channels"]
             signature = (
                 tuple((item["recording_id"], item["status"]) for item in recordings),
-                tuple((item.get("recording_id"), item.get("playlist_failures"), item.get("failed_segments"), item.get("lost_segments"), item.get("buffer_waiting_workers"), item.get("pending_slot_waits"), item.get("queue_backpressure_events"), item.get("last_error")) for item in hls_channels),
+                tuple((item.get("recording_id"), item.get("playlist_failures"), item.get("failed_segments"), item.get("lost_segments"), bool(item.get("buffer_waiting_workers")), item.get("global_buffer_full"), item.get("global_pending_full"), item.get("queue_backpressure_active"), item.get("last_error")) for item in hls_channels),
             )
             if signature != last_signature:
                 if last_signature is not None or recordings:
@@ -933,6 +933,8 @@ async def monitor_log_loop():
                             {"recording_id": item.get("recording_id"), "channel": item.get("channel"),
                              "playlist_failures": item.get("playlist_failures"), "failed_segments": item.get("failed_segments"),
                              "lost_segments": item.get("lost_segments"), "buffer_waiting_workers": item.get("buffer_waiting_workers"),
+                             "global_buffer_full": item.get("global_buffer_full"), "global_pending_full": item.get("global_pending_full"),
+                             "queue_backpressure_active": item.get("queue_backpressure_active"),
                              "pending_slot_waits": item.get("pending_slot_waits"), "queue_backpressure_events": item.get("queue_backpressure_events"),
                              "last_error": item.get("last_error")}
                             for item in hls_channels
