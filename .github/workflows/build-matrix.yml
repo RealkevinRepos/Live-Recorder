@@ -36,6 +36,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: live-recorder-native-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows-arm64:
     name: Windows ARM64
@@ -210,5 +214,6 @@ jobs:
           target_commitish: ${{ github.sha }}
           body_path: CHANGELOG.md
           prerelease: true
+          overwrite_files: true
           fail_on_unmatched_files: true
           files: release-assets/**
