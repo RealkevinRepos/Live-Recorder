@@ -1,11 +1,13 @@
 import json
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from app.monitoring import (
     append_monitor_log,
     clear_hls_state,
+    cleanup_monitor_logs,
     configure_monitoring,
     get_hls_states,
     list_monitor_log_dates,
@@ -47,6 +49,18 @@ class MonitoringTests(unittest.TestCase):
     def test_invalid_log_date_is_rejected(self):
         with self.assertRaises(ValueError):
             monitor_log_path("../2026-12-13")
+
+    def test_monitor_logs_older_than_seven_days_are_removed(self):
+        today = datetime.now(timezone.utc).date()
+        old_day = today - timedelta(days=7)
+        retained_day = today - timedelta(days=6)
+        old_path = Path(self.temp_dir.name) / f"hls-monitor-{old_day:%Y-%m-%d}.jsonl"
+        retained_path = Path(self.temp_dir.name) / f"hls-monitor-{retained_day:%Y-%m-%d}.jsonl"
+        old_path.write_text("{}\\n", encoding="utf-8")
+        retained_path.write_text("{}\\n", encoding="utf-8")
+        cleanup_monitor_logs(7)
+        self.assertFalse(old_path.exists())
+        self.assertTrue(retained_path.exists())
 
 
 if __name__ == "__main__":
