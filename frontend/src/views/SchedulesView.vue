@@ -32,7 +32,7 @@
           <template #default="{row}">
             <el-date-picker v-if="editingId===row.id&&['once','daily','weekly'].includes(editDraft.repeat)" v-model="editDraft.start_date" value-format="YYYY-MM-DD" size="small" style="width:100%"/>
             <el-select v-else-if="editingId===row.id&&editDraft.repeat==='weekly'" v-model="editDraft.weekdays" multiple collapse-tags size="small" style="width:100%"><el-option v-for="d in days" :key="d.value" :label="t(d.label)" :value="d.value"/></el-select>
-            <span v-else>{{row.start_date || (row.repeat==='weekly'?repeatText('weekly',row.weekdays).replace('每周 ',''):'—')}}</span>
+            <span v-else>{{row.start_date || (row.repeat==='weekly'?weekdayText(row.weekdays):'—')}}</span>
           </template>
         </el-table-column>
         <el-table-column :label="t('开始时间')" width="130">
@@ -70,7 +70,7 @@ const days = [
   { label: '周一', value: 0 }, { label: '周二', value: 1 }, { label: '周三', value: 2 },
   { label: '周四', value: 3 }, { label: '周五', value: 4 }, { label: '周六', value: 5 }, { label: '周日', value: 6 }
 ]
-const fresh = () => ({ name: '定时录制', source_id: props.sources[0]?.id || '', repeat: 'once', start_date: new Date().toISOString().slice(0, 10), start_time: '20:00', weekdays: [], duration_minutes: 60, enabled: true })
+const fresh = () => ({ name: t('定时录制'), source_id: props.sources[0]?.id || '', repeat: 'once', start_date: new Date().toISOString().slice(0, 10), start_time: '20:00', weekdays: [], duration_minutes: 60, enabled: true })
 const form = reactive(fresh())
 const editDraft = reactive({ ...fresh() })
 
@@ -144,10 +144,13 @@ async function remove(row) {
     emit('refresh')
   } catch (e) { if (e !== 'cancel') ElMessage.error(e.message) }
 }
+function weekdayText(weekdays) {
+  return String(weekdays || '').split(',').map(x => days[Number(x)]?.label ? t(days[Number(x)].label) : '').filter(Boolean).join('、')
+}
 function repeatText(repeat, weekdays) {
   if (repeat === 'once') return t('单次')
   if (repeat === 'daily') return t('每天')
-  return `${t('每周')} ${String(weekdays || '').split(',').map(x => days[Number(x)]?.label ? t(days[Number(x)].label) : '').filter(Boolean).join('、')}`
+  return `${t('每周')} ${weekdayText(weekdays)}`
 }
 watch(() => props.refreshToken, load)
 onMounted(async()=>{await load();try{const h=await api('/health');if(!form.start_date||form.start_date!==h.local_date)form.start_date=h.local_date}catch{}})
