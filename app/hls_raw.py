@@ -206,8 +206,10 @@ def _validate_ts(data):
 
 # Reserve 128 MiB per in-flight/result segment: 64 MiB compressed payload plus
 # transient AES/decryption and Python object overhead. Four slots bound payload work.
-_GLOBAL_PAYLOAD_SLOTS = asyncio.Semaphore(4)
-_GLOBAL_PENDING_SLOTS = asyncio.Semaphore(18)
+_GLOBAL_PAYLOAD_LIMIT = 4
+_GLOBAL_PENDING_LIMIT = 18
+_GLOBAL_PAYLOAD_SLOTS = asyncio.Semaphore(_GLOBAL_PAYLOAD_LIMIT)
+_GLOBAL_PENDING_SLOTS = asyncio.Semaphore(_GLOBAL_PENDING_LIMIT)
 
 def configure_global_limits(buffer_mb=512, queue_limit=18):
     global _GLOBAL_PAYLOAD_SLOTS, _GLOBAL_PENDING_SLOTS, _GLOBAL_PAYLOAD_LIMIT, _GLOBAL_PENDING_LIMIT
