@@ -70,7 +70,7 @@ const days = [
   { label: '周一', value: 0 }, { label: '周二', value: 1 }, { label: '周三', value: 2 },
   { label: '周四', value: 3 }, { label: '周五', value: 4 }, { label: '周六', value: 5 }, { label: '周日', value: 6 }
 ]
-const fresh = () => ({ name: t('定时录制'), source_id: props.sources[0]?.id || '', repeat: 'once', start_date: new Date().toISOString().slice(0, 10), start_time: '20:00', weekdays: [], duration_minutes: 60, enabled: true })
+const fresh = () => ({ name: '', source_id: props.sources[0]?.id || '', repeat: 'once', start_date: new Date().toISOString().slice(0, 10), start_time: '20:00', weekdays: [], duration_minutes: 60, enabled: true })
 const form = reactive(fresh())
 const editDraft = reactive({ ...fresh() })
 
@@ -145,7 +145,7 @@ async function remove(row) {
   } catch (e) { if (e !== 'cancel') ElMessage.error(e.message) }
 }
 function weekdayText(weekdays) {
-  return String(weekdays || '').split(',').map(x => days[Number(x)]?.label ? t(days[Number(x)].label) : '').filter(Boolean).join('、')
+  return String(weekdays || '').split(',').map(x => days[Number(x)]?.label ? t(days[Number(x)].label) : '').filter(Boolean).join(locale.value==='en'?', ':'、')
 }
 function repeatText(repeat, weekdays) {
   if (repeat === 'once') return t('单次')
