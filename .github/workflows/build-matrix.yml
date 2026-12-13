@@ -149,8 +149,8 @@ jobs:
           test -x dist/LiveRecorder/LiveRecorder
           test -s dist/LiveRecorder/LiveRecorder.png
           test -x dist/LiveRecorder/install-desktop-entry.sh
-          FFMPEG_PATH="$(find dist/LiveRecorder.app -type f -path '*/vendor/ffmpeg/bin/ffmpeg' -print -quit)"
-          FFPROBE_PATH="$(find dist/LiveRecorder.app -type f -path '*/vendor/ffmpeg/bin/ffprobe' -print -quit)"
+          FFMPEG_PATH="$(find dist/LiveRecorder -type f -path '*/vendor/ffmpeg/bin/ffmpeg' -print -quit)"
+          FFPROBE_PATH="$(find dist/LiveRecorder -type f -path '*/vendor/ffmpeg/bin/ffprobe' -print -quit)"
           test -n "$FFMPEG_PATH"
           test -n "$FFPROBE_PATH"
           "$FFMPEG_PATH" -version
