@@ -86,7 +86,7 @@ const uiMessages={
 }
 Object.assign(dictionaries['zh-TW'],uiMessages['zh-TW']);Object.assign(dictionaries.en,uiMessages.en)
 Object.assign(dictionaries['zh-TW'],{
- '或':'或','不限':'不限','周一':'週一','周二':'週二','周三':'週三','周四':'週四','周五':'週五','周六':'週六','周日':'週日',
+ '未知':'未知','或':'或','不限':'不限','周一':'週一','周二':'週二','周三':'週三','周四':'週四','周五':'週五','周六':'週六','周日':'週日',
  '浅色模式':'淺色模式','深色模式':'深色模式','跟随系统':'跟隨系統','点击切换':'點擊切換','当前':'目前','点击切换主题':'點擊切換主題',
  '日志':'日誌','行':'行','正在读取日志…':'正在讀取日誌…','刷新失败':'重新整理失敗','频道台标':'頻道台標',
  '新增':'新增','更新':'更新','匹配':'符合','个台标':'個台標',
@@ -94,7 +94,7 @@ Object.assign(dictionaries['zh-TW'],{
  '未检测到播放器启动响应':'未偵測到播放器啟動回應','如果播放器没有打开，请确认已安装并注册协议处理程序；也可以复制播放地址后在播放器中手动打开。':'如果播放器沒有開啟，請確認已安裝並註冊協定處理程式；也可以複製播放位址後在播放器中手動開啟。'
 })
 Object.assign(dictionaries.en,{
- '或':'or','不限':'Unlimited','周一':'Monday','周二':'Tuesday','周三':'Wednesday','周四':'Thursday','周五':'Friday','周六':'Saturday','周日':'Sunday',
+ '未知':'Unknown','或':'or','不限':'Unlimited','周一':'Monday','周二':'Tuesday','周三':'Wednesday','周四':'Thursday','周五':'Friday','周六':'Saturday','周日':'Sunday',
  '浅色模式':'Light mode','深色模式':'Dark mode','跟随系统':'Follow system','点击切换':'Click to switch','当前':'Current','点击切换主题':'Click to change theme',
  '日志':'Logs','行':'lines','正在读取日志…':'Loading logs…','刷新失败':'Refresh failed','频道台标':'Channel logo',
  '新增':'added','更新':'updated','匹配':'Matched','个台标':'logos',
