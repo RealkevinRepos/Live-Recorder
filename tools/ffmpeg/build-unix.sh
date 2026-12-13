@@ -14,10 +14,10 @@ tar -xJf "$WORK/ffmpeg-${VERSION}.tar.xz" -C "$WORK/source" --strip-components=1
 cd "$WORK/source"
 TLS_ARGS=()
 if [[ "$TARGET" == macos-* ]]; then
-  TLS_ARGS+=(--enable-gnutls)
+  TLS_ARGS+=(--enable-securetransport)
   RPATH='-Wl,-rpath,@loader_path/../lib'
 else
-  TLS_ARGS+=(--enable-gnutls)
+  TLS_ARGS+=(--enable-securetransport)
   RPATH='-Wl,-rpath,$ORIGIN/../lib'
 fi
 ./configure \
