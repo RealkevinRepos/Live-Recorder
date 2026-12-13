@@ -8,7 +8,7 @@ echo ==============================================
 
 if not defined PYTHON_CMD set "PYTHON_CMD=py -3.11"
 %PYTHON_CMD% -c "import struct,sys; assert struct.calcsize('P')==8; print(sys.version)" || (echo [ERROR] Python 3.11 x64 is required.& pause& exit /b 1)
-where node >nul 2>nul || (echo [ERROR] Node.js 20+ is required to build Vue frontend.& pause& exit /b 1)
+where node >nul 2>nul || (echo [ERROR] Node.js 24 is required to build Vue frontend.& pause& exit /b 1)
 where npm >nul 2>nul || (echo [ERROR] npm not found.& pause& exit /b 1)
 
 if not exist windows\.venv %PYTHON_CMD% -m venv windows\.venv
@@ -41,7 +41,7 @@ popd
 if exist build rmdir /s /q build
 if exist dist rmdir /s /q dist
 for /d /r app %%D in (__pycache__) do @if exist "%%D" rmdir /s /q "%%D"
-pyinstaller --noconfirm --clean --onedir --name LiveRecorder --noconsole ^
+pyinstaller --noconfirm --clean --onedir --name LiveRecorder --console ^
   --icon windows\assets\LiveRecorder.ico ^
   --paths . ^
   --add-data "app;app" ^
