@@ -7,7 +7,7 @@
         <el-form-item :label="t('更新间隔')"><el-input-number v-model="epgConfig.interval_hours" :min="1" :max="168"/><span class="subtext">{{t('小时')}}</span></el-form-item>
         <el-form-item><el-button type="primary" @click="saveConfig">{{t('保存设置')}}</el-button><el-button @click="syncNow" :loading="syncing" :disabled="!epgConfig.url">{{t('立即更新')}}</el-button></el-form-item>
       </el-form>
-      <div class="epg-sync-meta"><span>{{t('上次更新')}}：{{epgConfig.last_sync||t('尚未更新')}}</span><span>{{t('下次更新')}}：{{epgConfig.next_sync?new Date(epgConfig.next_sync*1000).toLocaleString():'—'}}</span></div>
+      <div class="epg-sync-meta"><span>{{t('上次更新')}}：{{epgConfig.last_sync||t('尚未更新')}}</span><span>{{t('下次更新')}}：{{epgConfig.next_sync?new Date(epgConfig.next_sync*1000).toLocaleString(({ 'zh-CN':'zh-CN', 'zh-TW':'zh-TW', en:'en-US' })[locale.value] || 'zh-CN'):'—'}}</span></div>
       <div v-if="epgConfig.last_error" class="error-text">{{t('最近错误')}}：{{epgConfig.last_error}}（{{t('旧节目单已保留')}}）</div>
     </el-card>
 
@@ -56,12 +56,12 @@
 import { computed, inject, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, json, upload } from '../lib/api'
-const props=defineProps({sources:{type:Array,default:()=>[]}}),emit=defineEmits(['refresh']),t=inject('t',x=>x)
+const props=defineProps({sources:{type:Array,default:()=>[]}}),emit=defineEmits(['refresh']),t=inject('t',x=>x),locale=inject('locale',{value:'zh-CN'})
 const localDate=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 const date=ref(localDate()),sourceId=ref(''),rows=ref([]),nowRows=ref([]),file=ref(null),result=ref(null),syncing=ref(false),epgConfig=ref({url:'',interval_hours:12,last_sync:'',last_error:'',next_sync:0}),nowUpdatedAt=ref(''),appTimezone=ref('Asia/Shanghai'),dayInfo=ref({start_ts:0,end_ts:0})
 const hourWidth=ref(72),timelineWidth=computed(()=>hourWidth.value*24),hours=Array.from({length:24},(_,i)=>i%2===0?`${String(i).padStart(2,'0')}:00`:'' )
 const timelineRows=computed(()=>{const grouped=new Map();for(const s of props.sources){if(sourceId.value&&s.id!==sourceId.value)continue;grouped.set(s.id,{id:s.id,name:s.name,logo:s.logo_path?`/api/logos/${encodeURIComponent(String(s.logo_path).split(/[\/]/).pop())}`:(s.logo_url||''),programmes:[]})}for(const p of rows.value){const ch=grouped.get(p.channel_id);if(ch)ch.programmes.push(p)}return [...grouped.values()].filter(x=>x.programmes.length)})
-function clock(ts){return new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:appTimezone.value}).format(new Date(ts*1000))}
+function clock(ts){return new Intl.DateTimeFormat(({ 'zh-CN':'zh-CN', 'zh-TW':'zh-TW', en:'en-US' })[locale.value] || 'zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:appTimezone.value}).format(new Date(ts*1000))}
 function duration(seconds){const n=Math.max(0,Math.floor(seconds||0));return `${Math.floor(n/3600)?`${Math.floor(n/3600)}h`:''}${String(Math.floor(n%3600/60)).padStart(2,'0')}m`}
 function logo(item){return item.logo_path?`/api/logos/${encodeURIComponent(String(item.logo_path).split(/[\/]/).pop())}`:(item.logo_url||'')}
 function programWidth(p){const dayStart=dayInfo.value.start_ts,dayEnd=dayInfo.value.end_ts||dayStart+86400,span=dayEnd-dayStart;const start=Math.max(dayStart,p.start_ts),end=Math.min(dayEnd,p.stop_ts);return Math.max(0,(end-start)/span*timelineWidth.value)}
