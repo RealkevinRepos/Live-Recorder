@@ -2,7 +2,7 @@ name: Native build matrix
 
 on:
   push:
-    branches: [main, beta2-build-matrix]
+    branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
             mingw-w64-ucrt-x86_64-pkgconf
       - name: Build pinned LGPL FFmpeg
         shell: msys2 {0}
-        run: tools/ffmpeg/build-windows.sh
+        run: bash tools/ffmpeg/build-windows.sh
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
@@ -82,7 +82,7 @@ jobs:
           command -v otool
           command -v install_name_tool
       - name: Build and verify LGPL FFmpeg
-        run: BUILD_JOBS=3 tools/ffmpeg/build-unix.sh macos-arm64
+        run: BUILD_JOBS=3 bash tools/ffmpeg/build-unix.sh macos-arm64
       - name: Package macOS application
         run: |
           python tools/build-native.py
@@ -130,7 +130,7 @@ jobs:
           command -v patchelf
           command -v ldd
       - name: Build and verify LGPL FFmpeg
-        run: BUILD_JOBS=2 tools/ffmpeg/build-unix.sh linux-x64
+        run: BUILD_JOBS=2 bash tools/ffmpeg/build-unix.sh linux-x64
       - name: Package Linux application
         run: |
           python tools/build-native.py
