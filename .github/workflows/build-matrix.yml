@@ -201,7 +201,7 @@ jobs:
         run: |
           if ((Get-Item "Output/LiveRecorder-Setup-1.0.0-beta.2-arm64.exe").Length -lt 1MB) { throw "Installer missing or too small." }
           if ((Get-Item "Output/LiveRecorder-Windows-arm64-portable.zip").Length -lt 1MB) { throw "Portable package missing or too small." }
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.artifact_path }}
@@ -217,12 +217,12 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           path: release-assets
       - name: List release assets
         run: find release-assets -type f -maxdepth 3 -print
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           name: Live Recorder 1.0.0-beta.2
           tag_name: v1.0.0-beta.2
