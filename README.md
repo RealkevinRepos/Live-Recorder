@@ -36,7 +36,7 @@ Live Recorder is built around **direct live-stream capture, not video transcodin
 
 ### Build on your own platform
 
-Official beta packages are built on native GitHub Actions runners for all six targets: Windows x64 and ARM64, macOS Intel x86_64 and Apple silicon arm64, and Linux x86_64 and aarch64. Windows packages include an installer and a portable ZIP; macOS packages are standard LiveRecorder.app bundles; Linux packages include the executable, icon, and desktop-menu installation script. Download the packages from [GitHub Releases](https://github.com/RealkevinRepos/Live-Recorder/releases). The following instructions are for maintainers building locally. Use native toolchains and keep Python, Node.js, FFmpeg, and FFprobe on the same target architecture.
+The official beta build matrix targets six native platform packages:  Windows x64 and ARM64, macOS Intel x86_64 and Apple silicon arm64, and Linux x86_64 and aarch64. Windows packages include an installer and a portable ZIP; macOS packages are standard LiveRecorder.app bundles; Linux packages include the executable, icon, and desktop-menu installation script. Download the packages from [GitHub Releases](https://github.com/RealkevinRepos/Live-Recorder/releases). The following instructions are for maintainers building locally. Use native toolchains and keep Python, Node.js, FFmpeg, and FFprobe on the same target architecture.
 
 #### 1. Windows x64
 
