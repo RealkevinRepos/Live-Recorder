@@ -34,36 +34,32 @@ Live Recorder 的核心是**直接录制直播流，而不是对视频进行转�
 
 ### 在自己的平台上构建
 
-当前官方构建包通过 GitHub Actions 原生运行环境构建，覆盖 Windows ARM64、macOS Intel x86_64 和 Linux ARM64（aarch64）。Windows 提供安装程序和便携版 ZIP（内含带图标的 LiveRecorder.exe）；macOS 提供标准的 LiveRecorder.app 应用包及应用图标；Linux 提供可执行程序、PNG 图标和桌面菜单安装脚本。Beta 预览版可从 [GitHub Releases](https://github.com/RealkevinRepos/Live-Recorder/releases) 下载。以下步骤供需要本机构建的维护者使用，请确保工具链以及 Python、Node.js、FFmpeg 和 FFprobe 与目标系统架构匹配。
+当前 Beta 官方构建包通过 GitHub Actions 原生运行环境构建，覆盖六个平台：Windows x64、Windows ARM64、macOS Intel x86_64、macOS Apple silicon arm64、Linux x86_64 和 Linux aarch64。Windows 提供安装程序和便携版 ZIP；macOS 提供标准 LiveRecorder.app 应用包；Linux 提供可执行程序、图标和桌面菜单安装脚本。可从 [GitHub Releases](https://github.com/RealkevinRepos/Live-Recorder/releases) 下载。以下步骤供需要本机构建的维护者使用，请使用原生工具链，并确保 Python、Node.js、FFmpeg 和 FFprobe 与目标系统架构一致。
 
 #### 1. Windows x64
 
 **在 Windows x64 上本机构建**
 
-请在 Windows x64 上安装 Python 3.11 x64、Node.js 24 x64、MSYS2 UCRT64 工具链和 Inno Setup。先执行 `bash tools/ffmpeg/build-windows.sh` 构建固定版本的 LGPL FFmpeg/FFprobe，再在命令提示符中运行 `windows\\build-oneclick.bat`。脚本会在本机完成前端构建和应用打包，安装程序输出到 `Output\\LiveRecorder-Setup-1.0.0-beta.2-x64.exe`。
+先从 [msys2.org](https://www.msys2.org/) 安装 MSYS2（UCRT64 环境），然后在普通 Windows 命令提示符中运行 `windows\\build-oneclick.bat`。脚本会在项目 `.tools` 目录中准备 Python 3.11 x64、Node.js 24 x64 和 Inno Setup；如尚无可用的构建产物，还会使用 UCRT64 工具链构建固定版本的 LGPL FFmpeg/FFprobe，随后构建前端并打包应用。安装程序输出到 `Output\\LiveRecorder-Setup-1.0.0-beta.2-x64.exe`，便携版 ZIP 也保存在该目录。
 
 #### 2. Windows ARM64
 
 **在 Windows ARM64 上本机构建**
 
-请使用原生 ARM64 版本的 Windows、Python 3.11、Node.js 24，以及 ARM64 版本的 FFmpeg/FFprobe。安装项目 Python 依赖并构建前端：
+请使用原生 ARM64 Windows、Python 3.11、Node.js 24、MSYS2 CLANGARM64 和 Inno Setup 6。先打开 MSYS2 CLANGARM64 终端，安装工具链并构建固定版本的 LGPL FFmpeg/FFprobe：
 
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-
-cd frontend
-npm install
-npm run build
-cd ..
-
-$env:FFMPEG = "C:\path\to\ffmpeg.exe"
-$env:FFPROBE = "C:\path\to\ffprobe.exe"
-python windows\launcher.py
+```bash
+pacman -S --needed base-devel mingw-w64-clang-aarch64-toolchain mingw-w64-clang-aarch64-pkgconf
+bash tools/ffmpeg/build-windows-arm64.sh
 ```
 
-将上面的 FFmpeg/FFprobe 路径替换为本机 ARM64 可执行文件的实际路径。Python、Node.js 和媒体处理程序都应使用 ARM64 架构版本。
+然后打开原生 ARM64 的 Windows 命令提示符（不要使用 x64 模拟环境），确保 Python 3.11 ARM64、Node.js 24 ARM64 和 Inno Setup 6 已安装，执行：
+
+```bat
+windows\\build-arm64.bat
+```
+
+脚本会安装 Python 构建依赖、构建前端，并在 `Output` 目录生成安装程序和便携版 ZIP。如果 Inno Setup 未安装在默认的 `C:\\InnoSetup`，请在运行前将环境变量 `ISCC` 设置为 `ISCC.exe` 的完整路径。所有工具和媒体处理程序都应使用 ARM64 版本，不要混入 x64 可执行文件。
 
 #### 3. macOS Apple silicon（arm64）
 
