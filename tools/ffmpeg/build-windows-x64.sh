@@ -3,7 +3,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 VERSION="$(cat "$ROOT/tools/ffmpeg/VERSION")"
 TARGET=windows-x64
-WORK="${RUNNER_TEMP:-/tmp}/lr-ffmpeg-$TARGET"
+RUNNER_TEMP_POSIX="$(cygpath -u "${RUNNER_TEMP:-/tmp}")"
+WORK="${RUNNER_TEMP_POSIX}/lr-ffmpeg-$TARGET"
 PREFIX="$WORK/prefix"
 STAGE="$ROOT/third_party/ffmpeg/$TARGET"
 mkdir -p "$WORK" "$STAGE/bin" "$STAGE/lib" "$STAGE/source" "$STAGE/licenses"
