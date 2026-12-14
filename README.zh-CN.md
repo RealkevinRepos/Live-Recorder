@@ -40,7 +40,7 @@ Live Recorder 的核心是**直接录制直播流，而不是对视频进行转�
 
 **在 Windows x64 上本机构建**
 
-先从 [msys2.org](https://www.msys2.org/) 安装 MSYS2（UCRT64 环境），然后在普通 Windows 命令提示符中运行 `windows\\build-oneclick.bat`。脚本会在项目 `.tools` 目录中准备 Python 3.11 x64、Node.js 24 x64 和 Inno Setup；如尚无可用的构建产物，还会使用 UCRT64 工具链构建固定版本的 LGPL FFmpeg/FFprobe，随后构建前端并打包应用。安装程序输出到 `Output\\LiveRecorder-Setup-1.0.0-beta.2-x64.exe`，便携版 ZIP 也保存在该目录。
+先从 [msys2.org](https://www.msys2.org/) 安装 MSYS2（UCRT64 环境），然后在普通 Windows 命令提示符中运行 `windows\build-oneclick.bat`。脚本会在项目 `.tools` 目录中准备 Python 3.11 x64、Node.js 24 x64 和 Inno Setup；如尚无可用的构建产物，还会使用 UCRT64 工具链构建固定版本的 LGPL FFmpeg/FFprobe，随后构建前端并打包应用。安装程序输出到 `Output\LiveRecorder-Setup-1.0.0-beta.2-x64.exe`，便携版 ZIP 也保存在该目录。
 
 #### 2. Windows ARM64
 
@@ -56,10 +56,10 @@ bash tools/ffmpeg/build-windows-arm64.sh
 然后打开原生 ARM64 的 Windows 命令提示符（不要使用 x64 模拟环境），确保 Python 3.11 ARM64、Node.js 24 ARM64 和 Inno Setup 6 已安装，执行：
 
 ```bat
-windows\\build-arm64.bat
+windows\build-arm64.bat
 ```
 
-脚本会安装 Python 构建依赖、构建前端，并在 `Output` 目录生成安装程序和便携版 ZIP。如果 Inno Setup 未安装在默认的 `C:\\InnoSetup`，请在运行前将环境变量 `ISCC` 设置为 `ISCC.exe` 的完整路径。所有工具和媒体处理程序都应使用 ARM64 版本，不要混入 x64 可执行文件。
+脚本会安装 Python 构建依赖、构建前端，并在 `Output` 目录生成安装程序和便携版 ZIP。如果 Inno Setup 未安装在默认的 `C:\InnoSetup`，请在运行前将环境变量 `ISCC` 设置为 `ISCC.exe` 的完整路径。所有工具和媒体处理程序都应使用 ARM64 版本，不要混入 x64 可执行文件。
 
 #### 3. macOS Apple silicon（arm64）
 
