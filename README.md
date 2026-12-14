@@ -36,36 +36,32 @@ Live Recorder is built around **direct live-stream capture, not video transcodin
 
 ### Build on your own platform
 
-Current official packages are built on native GitHub Actions runners for Windows ARM64, macOS Intel x86_64, and Linux ARM64 (aarch64). Windows provides an installer and a portable ZIP containing the icon-bearing LiveRecorder.exe; macOS provides a standard LiveRecorder.app bundle with an ICNS icon; Linux provides an executable bundle with a PNG icon and a desktop-menu installation script. Download beta prerelease packages from [GitHub Releases](https://github.com/RealkevinRepos/Live-Recorder/releases). The following instructions are for maintainers who want to build locally; use native toolchains and matching Python, Node.js, FFmpeg, and FFprobe binaries.
+Official beta packages are built on native GitHub Actions runners for all six targets: Windows x64 and ARM64, macOS Intel x86_64 and Apple silicon arm64, and Linux x86_64 and aarch64. Windows packages include an installer and a portable ZIP; macOS packages are standard LiveRecorder.app bundles; Linux packages include the executable, icon, and desktop-menu installation script. Download the packages from [GitHub Releases](https://github.com/RealkevinRepos/Live-Recorder/releases). The following instructions are for maintainers building locally. Use native toolchains and keep Python, Node.js, FFmpeg, and FFprobe on the same target architecture.
 
 #### 1. Windows x64
 
 **Build natively on Windows x64**
 
-Build natively on Windows x64 using Python 3.11 x64, Node.js 24 x64, the MSYS2 UCRT64 toolchain, and Inno Setup. First build the pinned LGPL FFmpeg/FFprobe bundle with `bash tools/ffmpeg/build-windows.sh`, then run `windows\\build-oneclick.bat` from Command Prompt. The script builds the frontend and packages the application locally. The installer is written to `Output\\LiveRecorder-Setup-1.0.0-beta.2-x64.exe`.
+Install MSYS2 (UCRT64) from [msys2.org](https://www.msys2.org/). Then run `windows\\build-oneclick.bat` from a normal Command Prompt. The one-click script prepares Python 3.11 x64, Node.js 24 x64, and Inno Setup in the project-local `.tools` directory. It builds the pinned LGPL FFmpeg/FFprobe bundle with the UCRT64 toolchain when needed, then builds the frontend and packages the application. The installer is written to `Output\\LiveRecorder-Setup-1.0.0-beta.2-x64.exe`; the portable ZIP is written alongside it.
 
 #### 2. Windows ARM64
 
-**Build natively on Windows ARM64.**
+**Build natively on Windows ARM64**
 
-Use native ARM64 versions of Windows, Python 3.11, Node.js 24, FFmpeg, and FFprobe. Install the Python requirements and build the frontend:
+Use native ARM64 Windows, Python 3.11, Node.js 24, MSYS2 CLANGARM64, and Inno Setup 6. First open the MSYS2 CLANGARM64 terminal and install the toolchain, then build the pinned LGPL FFmpeg/FFprobe bundle:
 
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-
-cd frontend
-npm install
-npm run build
-cd ..
-
-$env:FFMPEG = "C:\path\to\ffmpeg.exe"
-$env:FFPROBE = "C:\path\to\ffprobe.exe"
-python windows\launcher.py
+```bash
+pacman -S --needed base-devel mingw-w64-clang-aarch64-toolchain mingw-w64-clang-aarch64-pkgconf
+bash tools/ffmpeg/build-windows-arm64.sh
 ```
 
-Replace the executable paths with the native ARM64 FFmpeg/FFprobe locations on your machine. Keep Python, Node.js, and media binaries on the same ARM64 architecture.
+Open a native ARM64 Command Prompt (not an x64-emulated shell), ensure Python 3.11 ARM64, Node.js 24 ARM64, and Inno Setup 6 are available on the machine, and run:
+
+```bat
+windows\\build-arm64.bat
+```
+
+The script installs the Python build requirements, builds the frontend, and creates the installer and portable ZIP under `Output`. If Inno Setup is installed outside `C:\\InnoSetup`, set the `ISCC` environment variable to the full path of `ISCC.exe` before running the script. Keep all tools and media binaries on ARM64; do not mix x64 executables into the package.
 
 #### 3. macOS Apple silicon (arm64)
 
@@ -123,7 +119,7 @@ Example prerequisites for Debian/Ubuntu:
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential pkg-config nasm yasm libgnutls28-dev python3.11 python3.11-venv
+sudo apt install -y build-essential pkg-config nasm yasm patchelf libgnutls28-dev python3.11 python3.11-venv
 ```
 
 Install Node.js 24 as well, then run:
