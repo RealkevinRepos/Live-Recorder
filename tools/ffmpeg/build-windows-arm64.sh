@@ -12,10 +12,39 @@ curl -fL "https://ffmpeg.org/releases/ffmpeg-${VERSION}.tar.xz" -o "$WORK/ffmpeg
 rm -rf "$WORK/source" && mkdir "$WORK/source"
 tar -xJf "$WORK/ffmpeg-${VERSION}.tar.xz" -C "$WORK/source" --strip-components=1
 cd "$WORK/source"
+
+# FFmpeg's default windres selection can emit a non-ARM64 COFF resource object
+# on native Windows ARM64 runners. Pin LLVM's resource compiler and target
+# triple explicitly so resource objects match the AArch64 linker.
+WINDRES_BIN="$(command -v llvm-windres || true)"
+LLVM_READOBJ_BIN="$(command -v llvm-readobj || true)"
+if [[ -z "$WINDRES_BIN" || -z "$LLVM_READOBJ_BIN" ]]; then
+  echo "ERROR: CLANGARM64 llvm-windres and llvm-readobj are required." >&2
+  exit 1
+fi
+WINDRES_TARGET="aarch64-w64-mingw32"
+"$WINDRES_BIN" --version
+
+# Fail early if the resource compiler does not produce ARM64 COFF objects.
+cat > "$WORK/windres-smoke.rc" <<'EOF'
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004L
+FILETYPE 0x1L
+BEGIN
+END
+EOF
+"$WINDRES_BIN" --target="$WINDRES_TARGET" -i "$WORK/windres-smoke.rc" -o "$WORK/windres-smoke.o"
+"$LLVM_READOBJ_BIN" --file-headers "$WORK/windres-smoke.o" | grep -q "COFF-ARM64" || {
+  echo "ERROR: llvm-windres did not produce an ARM64 COFF resource object." >&2
+  exit 1
+}
 ./configure \
   --prefix="$PREFIX" \
   --target-os=mingw32 --arch=aarch64 \
   --pkg-config=pkg-config \
+  --windres="$WINDRES_BIN --target=$WINDRES_TARGET" \
   --disable-gpl --disable-nonfree --disable-autodetect \
   --disable-debug --disable-doc --disable-asm --enable-shared --disable-static \
   --enable-w32threads --enable-schannel \
