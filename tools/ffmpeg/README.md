@@ -43,7 +43,8 @@ platform-specific redistribution terms still require review.
 
 ## Native builder entry points
 
-- Linux/macOS: `tools/ffmpeg/build-unix.sh <target>` (GnuTLS is used for HTTPS support on both platforms; it must be bundled or installed as a runtime dependency)
-- Windows x64 (MSYS2 UCRT64): `tools/ffmpeg/build-windows.sh`
+- Linux/macOS: `tools/ffmpeg/build-unix.sh <target>` (GnuTLS provides HTTPS support and must be bundled or available at runtime).
+- Windows x64: `tools/ffmpeg/build-windows.sh` for the local UCRT64 one-click build, or `tools/ffmpeg/build-windows-x64.sh` for the CI build.
+- Windows ARM64: `tools/ffmpeg/build-windows-arm64.sh` from an MSYS2 CLANGARM64 environment.
 
-The Unix builder collects non-OS runtime libraries and rewrites loader paths so the staged FFmpeg bundle does not depend on a developer Homebrew/apt installation. Supported Unix targets are macOS arm64, macOS x86_64, Linux x86_64, and Linux aarch64; run the matching target name shown above on a native machine of that architecture. Windows currently supports x64 through the MSYS2 UCRT64 builder. Windows ARM64 is not implemented by this repository yet. Each target must be built and tested independently before its package is considered usable.
+The Unix builder collects non-OS runtime libraries and rewrites loader paths so the staged FFmpeg bundle does not depend on a developer Homebrew/apt installation. Supported Unix targets are macOS arm64, macOS x86_64, Linux x86_64, and Linux aarch64; run the matching target name on native hardware of that architecture. Windows x64 uses the MSYS2 UCRT64 toolchain, while Windows ARM64 uses CLANGARM64. The Windows ARM64 package must be built on a native ARM64 Windows runner or machine. Each target must be built and tested independently before its package is considered usable.
