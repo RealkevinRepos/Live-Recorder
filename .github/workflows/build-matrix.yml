@@ -52,11 +52,11 @@ jobs:
             runner: windows-2025
             os: windows
             architecture: x64
-            msystem: MINGW64
+            msystem: UCRT64
             packages: |
               base-devel
-              mingw-w64-x86_64-toolchain
-              mingw-w64-x86_64-pkgconf
+              mingw-w64-ucrt-x86_64-toolchain
+              mingw-w64-ucrt-x86_64-pkgconf
             artifact: LiveRecorder-Windows-x64
             artifact_path: |
               Output/LiveRecorder-Setup-1.0.0-beta.2-x64.exe
