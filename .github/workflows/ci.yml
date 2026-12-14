@@ -27,7 +27,8 @@ jobs:
           test -s COPYING
           test -s COPYING.LESSER
           test -s THIRD_PARTY_NOTICES.md
-          grep -q 'SPDX-License-Identifier: LGPL-3.0-only' LICENSE
+          grep -q 'GNU LESSER GENERAL PUBLIC LICENSE' LICENSE
+grep -q 'Version 3, 29 June 2007' LICENSE
       - name: Frontend install and production build
         working-directory: frontend
         run: |
