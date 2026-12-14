@@ -28,7 +28,7 @@ jobs:
           test -s COPYING.LESSER
           test -s THIRD_PARTY_NOTICES.md
           grep -q 'GNU LESSER GENERAL PUBLIC LICENSE' LICENSE
-grep -q 'Version 3, 29 June 2007' LICENSE
+          grep -q 'Version 3, 29 June 2007' LICENSE
       - name: Frontend install and production build
         working-directory: frontend
         run: |
