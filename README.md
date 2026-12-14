@@ -42,7 +42,7 @@ Official beta packages are built on native GitHub Actions runners for all six ta
 
 **Build natively on Windows x64**
 
-Install MSYS2 (UCRT64) from [msys2.org](https://www.msys2.org/). Then run `windows\\build-oneclick.bat` from a normal Command Prompt. The one-click script prepares Python 3.11 x64, Node.js 24 x64, and Inno Setup in the project-local `.tools` directory. It builds the pinned LGPL FFmpeg/FFprobe bundle with the UCRT64 toolchain when needed, then builds the frontend and packages the application. The installer is written to `Output\\LiveRecorder-Setup-1.0.0-beta.2-x64.exe`; the portable ZIP is written alongside it.
+Install MSYS2 (UCRT64) from [msys2.org](https://www.msys2.org/). Then run `windows\build-oneclick.bat` from a normal Command Prompt. The one-click script prepares Python 3.11 x64, Node.js 24 x64, and Inno Setup in the project-local `.tools` directory. It builds the pinned LGPL FFmpeg/FFprobe bundle with the UCRT64 toolchain when needed, then builds the frontend and packages the application. The installer is written to `Output\LiveRecorder-Setup-1.0.0-beta.2-x64.exe`; the portable ZIP is written alongside it.
 
 #### 2. Windows ARM64
 
@@ -58,10 +58,10 @@ bash tools/ffmpeg/build-windows-arm64.sh
 Open a native ARM64 Command Prompt (not an x64-emulated shell), ensure Python 3.11 ARM64, Node.js 24 ARM64, and Inno Setup 6 are available on the machine, and run:
 
 ```bat
-windows\\build-arm64.bat
+windows\build-arm64.bat
 ```
 
-The script installs the Python build requirements, builds the frontend, and creates the installer and portable ZIP under `Output`. If Inno Setup is installed outside `C:\\InnoSetup`, set the `ISCC` environment variable to the full path of `ISCC.exe` before running the script. Keep all tools and media binaries on ARM64; do not mix x64 executables into the package.
+The script installs the Python build requirements, builds the frontend, and creates the installer and portable ZIP under `Output`. If Inno Setup is installed outside `C:\InnoSetup`, set the `ISCC` environment variable to the full path of `ISCC.exe` before running the script. Keep all tools and media binaries on ARM64; do not mix x64 executables into the package.
 
 #### 3. macOS Apple silicon (arm64)
 
