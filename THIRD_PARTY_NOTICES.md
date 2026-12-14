@@ -1,5 +1,7 @@
 # Third-party notices
 
+SPDX-License-Identifier: LGPL-3.0-only
+
 Copyright (c) 2026 RealkevinRepos. Live Recorder original project code is licensed under GNU LGPL v3.0 only (`LGPL-3.0-only`); see `LICENSE`, `COPYING.LESSER`, and `COPYING`. This project license does not relicense bundled or runtime third-party software.
 
 ## Python runtime dependencies
