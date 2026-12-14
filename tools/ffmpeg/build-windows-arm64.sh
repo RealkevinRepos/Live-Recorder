@@ -45,7 +45,7 @@ EOF
   echo "ERROR: llvm-windres did not produce an ARM64 COFF resource object." >&2
   exit 1
 }
-"$CLANG_BIN" -nostdlib -shared -fuse-ld=lld "$WORK/windres-smoke.o" -o "$WORK/windres-smoke.dll"
+"$CLANG_BIN" -shared -fuse-ld=lld "$WORK/windres-smoke.o" -o "$WORK/windres-smoke.dll"
 
 ./configure \
   --prefix="$PREFIX" \
