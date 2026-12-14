@@ -34,7 +34,7 @@ Live Recorder 的核心是**直接录制直播流，而不是对视频进行转�
 
 ### 在自己的平台上构建
 
-当前 Beta 官方构建包通过 GitHub Actions 原生运行环境构建，覆盖六个平台：Windows x64、Windows ARM64、macOS Intel x86_64、macOS Apple silicon arm64、Linux x86_64 和 Linux aarch64。Windows 提供安装程序和便携版 ZIP；macOS 提供标准 LiveRecorder.app 应用包；Linux 提供可执行程序、图标和桌面菜单安装脚本。可从 [GitHub Releases](https://github.com/RealkevinRepos/Live-Recorder/releases) 下载。以下步骤供需要本机构建的维护者使用，请使用原生工具链，并确保 Python、Node.js、FFmpeg 和 FFprobe 与目标系统架构一致。
+当前 Beta 版本的官方构建矩阵覆盖六个平台：Windows x64、Windows ARM64、macOS Intel x86_64、macOS Apple silicon arm64、Linux x86_64 和 Linux aarch64。Windows 提供安装程序和便携版 ZIP；macOS 提供标准 LiveRecorder.app 应用包；Linux 提供可执行程序、图标和桌面菜单安装脚本。可从 [GitHub Releases](https://github.com/RealkevinRepos/Live-Recorder/releases) 下载。以下步骤供需要本机构建的维护者使用，请使用原生工具链，并确保 Python、Node.js、FFmpeg 和 FFprobe 与目标系统架构一致。
 
 #### 1. Windows x64
 
