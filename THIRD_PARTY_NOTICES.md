@@ -1,6 +1,6 @@
 # Third-party notices
 
-Live Recorder original project code is licensed under GNU LGPL v3.0 only (`LGPL-3.0-only`); see `LICENSE`, `COPYING.LESSER`, and `COPYING`. This project license does not relicense bundled or runtime third-party software.
+Copyright (c) 2026 RealkevinRepos. Live Recorder original project code is licensed under GNU LGPL v3.0 only (`LGPL-3.0-only`); see `LICENSE`, `COPYING.LESSER`, and `COPYING`. This project license does not relicense bundled or runtime third-party software.
 
 ## Python runtime dependencies
 
