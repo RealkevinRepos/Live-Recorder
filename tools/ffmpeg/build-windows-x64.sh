@@ -22,7 +22,7 @@ cp "$PREFIX/bin/ffmpeg.exe" "$STAGE/bin/"
 cp "$PREFIX/bin/ffprobe.exe" "$STAGE/bin/"
 find "$PREFIX/bin" -maxdepth 1 -type f -iname '*.dll' -exec cp {} "$STAGE/bin/" \;
 for runtime_dll in libwinpthread-1.dll libgcc_s_seh-1.dll libstdc++-6.dll; do
-  if [[ -f "/ucrt64/bin/$runtime_dll" ]]; then cp "/mingw64/bin/$runtime_dll" "$STAGE/bin/"; fi
+  if [[ -f "/ucrt64/bin/$runtime_dll" ]]; then cp "/ucrt64/bin/$runtime_dll" "$STAGE/bin/"; fi
 done
 cp "$WORK/ffmpeg-$VERSION.tar.xz" "$STAGE/source/"
 cp COPYING.LGPLv2.1 "$STAGE/licenses/"
