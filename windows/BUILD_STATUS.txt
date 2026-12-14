@@ -1,11 +1,11 @@
-Package status: Live Recorder 1.0.0-beta.2 Windows x64 build artifacts successfully produced by the native GitHub Actions build matrix.
+Historical build note — Live Recorder 1.0.0-beta.2
 
-The beta.2 Windows x64 job completed successfully and produced:
+The Windows x64 native GitHub Actions job previously completed successfully and produced:
 - Output\LiveRecorder-Setup-1.0.0-beta.2-x64.exe (installer)
 - Output\LiveRecorder-Windows-x64-portable.zip (portable application bundle)
 
-The application executable includes the Live Recorder icon. The build uses the pinned project-built LGPL FFmpeg/FFprobe bundle. Windows ARM64 is not included; the current FFmpeg build and launcher scripts target x64.
+The Windows ARM64 target is now implemented in the native build matrix, with its own CLANGARM64 FFmpeg builder and ARM64 packaging script. This file records the earlier x64 build and is not a live status dashboard. For current results across all six targets, consult the GitHub Actions workflow and the v1.0.0-beta.2 Release.
 
-For a local build, use Windows 10/11 x64, Python 3.11 x64, Node.js 24 x64, MSYS2 UCRT64 and Inno Setup 6. Run windows\build-oneclick.bat from Command Prompt. A verified project-built LGPL FFmpeg/FFprobe bundle must be staged under third_party\ffmpeg\windows-x64, or the one-click script will build it from source.
+For a local Windows x64 build, use Windows 10/11 x64, MSYS2 UCRT64 and run windows\build-oneclick.bat from Command Prompt. The script prepares Python 3.11 x64, Node.js 24 x64 and Inno Setup 6, and builds the pinned LGPL FFmpeg/FFprobe bundle from source when a verified bundle is not already staged.
 
-Validation boundary: GitHub Actions confirmed successful compilation, packaging and artifact creation. The installer has not thereby been proven on every Windows installation; perform an install-and-launch check on the target machine before relying on it for production recording.
+Validation boundary: successful compilation, packaging and artifact creation do not prove installation and real-world recording reliability on every Windows system. Perform an install-and-launch check on the target machine before production use.
