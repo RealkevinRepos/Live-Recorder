@@ -27,10 +27,11 @@
     <p>{{ label('当前版本','Current version') }} {{ u.current }} · {{ label('最新版本','Latest version') }} {{ u.release?.tag_name }}</p>
     <p>{{ u.release?.published_at ? new Date(u.release.published_at).toLocaleDateString() : '' }}</p>
     <pre class="release-body">{{ u.release?.body }}</pre>
+    <p v-if="!u.download">{{ label("未找到当前平台的安装包，请前往 GitHub 查看。","No matching package found. Open the GitHub release to view available files.") }}</p>
     <template #footer>
       <el-button @click="skip">{{ label('跳过此版本','Skip version') }}</el-button>
-      <el-button @click="open = false">{{ label('稍后提醒','Remind later') }}</el-button>
-      <el-button type="primary" @click="github">{{ label('前往 GitHub 下载','Download on GitHub') }}</el-button>
+      <el-button @click="github">{{ label('前往 GitHub 下载','Open GitHub release') }}</el-button>
+      <el-button type="primary" :disabled="!u.download" @click="download">{{ label('下载此版本','Download this version') }}</el-button>
     </template>
   </el-dialog>
 </template>
@@ -51,6 +52,16 @@ async function check(){busy.value=true;try{await updateAction('check'); if(u.val
 async function save(){try{await updateAction('settings','PUT',{mode:mode.value,custom_hours:hours.value});ElMessage.success(label('设置已保存','Settings saved'))}catch(e){ElMessage.error(e.message)}}
 async function snooze(){try{await updateAction('dismiss','POST',{skip:false})}catch{}}
 async function skip(){try{await updateAction('dismiss','POST',{skip:true});open.value=false}catch(e){ElMessage.error(e.message)}}
+function download(){
+  if (!u.value.download?.url) return
+  const link=document.createElement("a")
+  link.href=u.value.download.url
+  link.download=u.value.download.name
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  open.value=false
+}
 function github(){if(u.value.release?.html_url) window.open(u.value.release.html_url,'_blank','noopener,noreferrer');open.value=false}
 async function unskip(){try{await updateAction('unskip')}catch(e){ElMessage.error(e.message)}}
 onMounted(()=>{refresh();timer=setInterval(refresh,60000)})

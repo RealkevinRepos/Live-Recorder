@@ -5,6 +5,7 @@ import re
 import time
 import urllib.request
 from fastapi import APIRouter, HTTPException
+from .update_assets import select_asset
 
 RELEASE_URL = "https://api.github.com/repos/RealkevinRepos/Live-Recorder/releases/latest"
 INTERVALS = {"daily": 86400, "weekly": 604800, "monthly": 2592000, "off": 0}
@@ -21,7 +22,9 @@ def fetch_release():
         data = json.load(response)
     if data.get("draft") or data.get("prerelease") or not version_tuple(data.get("tag_name")):
         raise ValueError("No stable release available")
-    return {key: data.get(key) for key in ("tag_name", "html_url", "published_at", "body")}
+    return {**{key: data.get(key) for key in ("tag_name", "html_url", "published_at", "body")},
+            "assets": [{"name": item.get("name"), "browser_download_url": item.get("browser_download_url"), "size": item.get("size")}
+                       for item in data.get("assets", [])]}
 
 
 def setup_updates(app, get_setting, set_settings, current_version):
@@ -57,6 +60,7 @@ def setup_updates(app, get_setting, set_settings, current_version):
         available = bool(latest and current and latest > current and release.get("tag_name") != skipped)
         return {"current": current_version, "release": release, "available": available,
                 "notify": available and time.time() >= next_reminder,
+                "download": select_asset(release),
                 "mode": prefs()[0], "custom_hours": prefs()[1],
                 "last_check": get_setting("update_last_check", ""),
                 "error": get_setting("update_error", ""), "skipped": skipped}
