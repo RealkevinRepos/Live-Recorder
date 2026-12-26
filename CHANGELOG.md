@@ -2,6 +2,26 @@
 
 All notable changes to Live Recorder are documented here.
 
+## [1.0.0]
+
+### Features and improvements
+
+1. Integrated the updated recording pipeline with protocol-level runtime diagnostics, TS continuity/synchronization summaries and bounded post-recording checks.
+2. Improved channel probing with retry and media details, including resolution, bitrate and codecs.
+3. Added searchable, filterable, paginated channel, recording, schedule and file lists, with bulk deletion where supported.
+4. Refined recording time selection, quick duration extensions, schedule ordering and enable/disable handling.
+5. Added file information and external player actions, refined icons and tooltips, and improved table alignment and translations.
+6. Reduced unnecessary page traffic and refined live monitoring and daily diagnostic logs.
+
+### 1.0.0（简体中文）
+
+1. 整合新版录制流程，增加各协议运行诊断、TS 连续性与同步质量摘要，并限制录制结束后的检查范围。
+2. 优化频道检测与重试，显示分辨率、码率和音视频编码等信息。
+3. 频道、录制任务、定时任务及录像文件列表支持查找、筛选和分页，支持的列表可批量删除。
+4. 优化录制时间选择、快捷延长、定时任务排序及启用状态处理。
+5. 增加文件信息和外部播放器操作，完善图标提示、表格对齐及界面翻译。
+6. 减少页面不必要的请求，优化实时监控与按日保存的诊断日志。
+
 ## [1.0.0-beta.2] - 2026-12-13
 
 ### Features and improvements
@@ -26,3 +46,4 @@ All notable changes to Live Recorder are documented here.
 5. 定时任务由设置录制时长改为设置结束时间，开始时间设置保持不变。
 6. 删除录像文件时不再同时删除录制任务；录制任务界面支持单独删除录像文件或任务记录。
 7. 优化繁体中文和英文界面显示。 
+

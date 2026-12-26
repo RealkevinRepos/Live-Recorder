@@ -1,4 +1,4 @@
-Live Recorder 1.0.0-beta.2 - Windows x64 build kit
+Live Recorder 1.0.0 - Windows x64 build kit
 
 This repository contains the application source and a Windows x64 build kit, not a prebuilt Setup.exe. The current target is Windows 10/11 x64.
 
@@ -15,3 +15,4 @@ The installer launches a local web service at http://127.0.0.1:8088. User data i
 The application is a local web interface, not a native Windows desktop UI. Closing its console window stops the local service.
 
 Build validation boundary: the Windows x64 PE executable and installer are not considered tested until the complete Windows build succeeds and the generated installer has been installed and launched on Windows.
+

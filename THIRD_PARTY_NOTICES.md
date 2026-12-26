@@ -33,5 +33,6 @@ FFmpeg upstream legal information: https://ffmpeg.org/legal.html
 ## Reference projects
 
 `N_m3u8DL-RE` and `RtspRecServer` were consulted during development. No source code
-from either project is included in this repository's current 1.0.0-beta.2 beta tree.
+from either project is included in this repository's current 1.0.0 tree.
 Do not treat their licenses as the license for Live Recorder.
+
