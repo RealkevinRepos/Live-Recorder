@@ -14,6 +14,9 @@ All notable changes to Live Recorder are documented here.
 6. Improved icon consistency, table alignment and interface translations.
 7. Improved recording time selection, quick extensions, schedule ordering and enable/disable handling.
 8. Reduced unnecessary page requests and improved live monitoring and daily diagnostic logs.
+9. Added configurable automatic and manual update checks, with a notification icon and release details in the web interface.
+10. Added version skipping and reminder postponement according to the selected check interval.
+11. Added GitHub release navigation and browser downloads of the matching native package for the running platform.
 
 ## [1.0.0]- 2026-12-26（简体中文）
 
@@ -27,6 +30,9 @@ All notable changes to Live Recorder are documented here.
 6. 完善全局图标统一、表格对齐及界面翻译。
 7. 优化录制时间选择、快捷延长、定时任务排序及启用状态处理。
 8. 减少页面不必要的请求，优化实时监控与按日保存的诊断日志。
+9. 增加可配置的自动和手动版本检查，在网页右上角显示更新提醒及版本详情。
+10. 支持跳过指定版本，并按所选检查周期延后提醒。
+11. 支持跳转 GitHub Release，以及通过浏览器下载适配当前运行平台的安装包。
 
 ## [1.0.0-beta.2] - 2026-12-13
 
