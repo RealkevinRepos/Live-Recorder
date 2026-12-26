@@ -15,7 +15,7 @@ All notable changes to Live Recorder are documented here.
 7. Improved recording time selection, quick extensions, schedule ordering and enable/disable handling.
 8. Reduced unnecessary page requests and improved live monitoring and daily diagnostic logs.
 
-##[1.0.0]- 2026-12-26（简体中文）
+## [1.0.0]- 2026-12-26（简体中文）
 
 ### 新增功能与优化
 
