@@ -1,5 +1,6 @@
 <template>
   <div class="panel-stack">
+    <UpdateCenter settings />
     <el-card shadow="never">
       <template #header><b>{{t('运行环境')}}</b></template>
       <el-descriptions :column="2" border>
@@ -70,6 +71,7 @@
 </template>
 <script setup>
 import { inject, onMounted, ref } from 'vue'
+import UpdateCenter from '../components/UpdateCenter.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, json } from '../lib/api'
 const t=inject('t',x=>x)
