@@ -2,7 +2,7 @@
 
 All notable changes to Live Recorder are documented here.
 
-## [1.0.0]
+## [1.0.0]- 2026-12-26
 
 ### Features and improvements
 
@@ -15,7 +15,7 @@ All notable changes to Live Recorder are documented here.
 7. Improved recording time selection, quick extensions, schedule ordering and enable/disable handling.
 8. Reduced unnecessary page requests and improved live monitoring and daily diagnostic logs.
 
-### 1.0.0（简体中文）
+###[1.0.0]- 2026-12-26（简体中文）
 
 1. 增加 M3U8、HTTP、RTSP 等协议运行诊断、TS 连续性与同步质量摘要，并限制录制结束后的检查范围，头尾各检查 1 MB，减少磁盘性能开销。
 2. 增加频道状态检测功能，提供稳定性评估、分辨率、码率和音视频编码等信息显示。
