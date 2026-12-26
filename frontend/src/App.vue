@@ -3,7 +3,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand"><ImageWithFallback :src="'/static/logo.png'" alt="Live Recorder" class-name="brand-logo" /><div><strong>Live Recorder</strong><small>{{tr('直播录制管理平台')}}</small></div></div>
-      <div class="top-actions"><el-tooltip :content="healthText" placement="bottom"><span class="health-indicator" :class="healthHealthy?'healthy':'unhealthy'" role="status" :aria-label="healthText"><el-icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a9 9 0 1 1 16 0H4Z"/><path d="m12 13 4-5"/><circle cx="12" cy="13" r="1.5" fill="currentColor"/><path d="M6 12h1m5-7v1m5 6h1"/></svg></el-icon></span></el-tooltip><el-dropdown trigger="hover" :show-timeout="100" :hide-timeout="180" @command="setLocale"><button class="locale-toggle" type="button" :aria-label="`Language: ${localeLabel}`" :title="localeLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h10M9 3v2c0 5-2 8-5 10m2-6c1 2 3 4 6 5M14 19l3.5-9 3.5 9m-5.8-2h4.6"/><path d="M17 3v3m-2-1h4"/></svg></button><template #dropdown><el-dropdown-menu><el-dropdown-item command="zh-CN">简体中文{{locale==='zh-CN'?' ✓':''}}</el-dropdown-item><el-dropdown-item command="zh-TW">繁體中文{{locale==='zh-TW'?' ✓':''}}</el-dropdown-item><el-dropdown-item command="en">English{{locale==='en'?' ✓':''}}</el-dropdown-item></el-dropdown-menu></template></el-dropdown><ThemeToggle /></div>
+      <div class="top-actions"><UpdateCenter /><el-tooltip :content="healthText" placement="bottom"><span class="health-indicator" :class="healthHealthy?'healthy':'unhealthy'" role="status" :aria-label="healthText"><el-icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a9 9 0 1 1 16 0H4Z"/><path d="m12 13 4-5"/><circle cx="12" cy="13" r="1.5" fill="currentColor"/><path d="M6 12h1m5-7v1m5 6h1"/></svg></el-icon></span></el-tooltip><el-dropdown trigger="hover" :show-timeout="100" :hide-timeout="180" @command="setLocale"><button class="locale-toggle" type="button" :aria-label="`Language: ${localeLabel}`" :title="localeLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h10M9 3v2c0 5-2 8-5 10m2-6c1 2 3 4 6 5M14 19l3.5-9 3.5 9m-5.8-2h4.6"/><path d="M17 3v3m-2-1h4"/></svg></button><template #dropdown><el-dropdown-menu><el-dropdown-item command="zh-CN">简体中文{{locale==='zh-CN'?' ✓':''}}</el-dropdown-item><el-dropdown-item command="zh-TW">繁體中文{{locale==='zh-TW'?' ✓':''}}</el-dropdown-item><el-dropdown-item command="en">English{{locale==='en'?' ✓':''}}</el-dropdown-item></el-dropdown-menu></template></el-dropdown><ThemeToggle /></div>
     </header>
     <main class="page-wrap">
       <section class="stats-grid dashboard-grid">
@@ -54,6 +54,7 @@ import { Refresh, CircleCheck, CircleClose, VideoCamera, Clock, FolderOpened, Pi
 import { api, setApiErrorTranslator } from './lib/api'
 import { uiTranslations } from './lib/uiTranslations'
 import ThemeToggle from './ThemeToggle.vue'
+import UpdateCenter from './components/UpdateCenter.vue'
 import ImageWithFallback from './components/ImageWithFallback.vue'
 import ChannelsView from './views/ChannelsView.vue'
 import RecordingsView from './views/RecordingsView.vue'

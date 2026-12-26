@@ -1453,7 +1453,10 @@ async def lifespan(app):
     scheduler_task = asyncio.create_task(schedule_loop())
     epg_sync_task = asyncio.create_task(epg_sync_loop())
     postcheck_task = asyncio.create_task(postcheck_loop())
+    update_task = asyncio.create_task(update_loop())
     yield
+    update_task.cancel()
+    await asyncio.gather(update_task, return_exceptions=True)
     postcheck_task.cancel()
     await asyncio.gather(postcheck_task, return_exceptions=True)
     if epg_sync_task:
@@ -1484,6 +1487,8 @@ async def lifespan(app):
 
 
 app=FastAPI(title="Live Recorder",version=APP_VERSION,lifespan=lifespan)
+from .updates import setup_updates
+update_loop = setup_updates(app, lambda *a: get_setting(*a), lambda v: set_settings(v), APP_VERSION)
 
 class SourceIn(BaseModel):
     name:str=Field(min_length=1,max_length=100)
