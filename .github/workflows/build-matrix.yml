@@ -84,7 +84,7 @@ jobs:
             artifact_path: dist/LiveRecorder-darwin-x86_64.zip
           - name: macOS Apple Silicon ARM64
             target: macos-arm64
-            runner: macos-15
+            runner: macos-26
             os: macos
             architecture: arm64
             artifact: LiveRecorder-macOS-arm64
