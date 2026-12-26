@@ -4,13 +4,19 @@ Playlist polling, segment fetching/retries and ordered file writing are independ
 Media bytes are never decoded or transcoded.
 """
 import asyncio
+import json
+import os
 import re
+import random
+import threading
 import time
 import urllib.request
 import urllib.parse
+import urllib.error
+from datetime import datetime, timedelta
+from pathlib import Path
 from dataclasses import dataclass
 from typing import Optional
-from .monitoring import update_hls_state
 
 
 @dataclass
@@ -23,6 +29,119 @@ class Segment:
     iv: Optional[bytes] = None
     byte_range: Optional[str] = None
     discontinuity: bool = False
+
+
+# Lightweight persistent diagnostics: one aggregate snapshot per minute, plus
+# debounced state-transition events. Logs are JSONL and retained for seven days.
+_MONITOR_LOG_DIR = Path(os.getenv("DATA_DIR", "/data")) / "logs" / "hls-monitor"
+_MONITOR_LOCK = threading.Lock()
+_MONITOR_LAST_SNAPSHOT = 0.0
+_MONITOR_LAST_CLEANUP = 0.0
+_MONITOR_EVENT_LAST = {}
+
+
+def configure_monitor_log_dir(path):
+    """Test hook and optional deployment override for the diagnostics directory."""
+    global _MONITOR_LOG_DIR
+    _MONITOR_LOG_DIR = Path(path)
+
+
+def _monitor_write(event, **fields):
+    try:
+        now = datetime.now().astimezone()
+        record = {"time": now.isoformat(timespec="seconds"), "event": event, **fields}
+        with _MONITOR_LOCK:
+            _MONITOR_LOG_DIR.mkdir(parents=True, exist_ok=True)
+            target = _MONITOR_LOG_DIR / f"hls-monitor-{now:%Y-%m-%d}.jsonl"
+            with target.open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
+            global _MONITOR_LAST_CLEANUP
+            stamp = time.time()
+            if stamp - _MONITOR_LAST_CLEANUP >= 3600:
+                cutoff = now.date() - timedelta(days=6)
+                for old in _MONITOR_LOG_DIR.glob("hls-monitor-*.jsonl"):
+                    try:
+                        date_part = old.stem.removeprefix("hls-monitor-")
+                        if datetime.strptime(date_part, "%Y-%m-%d").date() < cutoff:
+                            old.unlink(missing_ok=True)
+                    except (ValueError, OSError):
+                        pass
+                _MONITOR_LAST_CLEANUP = stamp
+    except Exception:
+        # Diagnostics must never interrupt or slow down recording.
+        pass
+
+
+def _monitor_event_limited(key, interval=60.0, **fields):
+    now = time.monotonic()
+    previous = _MONITOR_EVENT_LAST.get(key, 0.0)
+    if now - previous >= interval:
+        _MONITOR_EVENT_LAST[key] = now
+        _monitor_write(key, **fields)
+
+
+def _monitor_snapshot_if_due():
+    global _MONITOR_LAST_SNAPSHOT
+    now = time.time()
+    if now - _MONITOR_LAST_SNAPSHOT < 60.0:
+        return
+    _MONITOR_LAST_SNAPSHOT = now
+    tasks = []
+    for item in list(_RUNTIME_TASKS.values()):
+        tasks.append({
+            key: item.get(key) for key in (
+                "rid", "source_name", "active_downloads", "workers_waiting_payload",
+                "queued_downloads", "waiting_write", "pending_reserved",
+                "payload_reserved", "queue_limit", "last_write_at", "stalled",
+                "last_playlist_success_at", "last_playlist_error_at",
+                "playlist_failures", "latest_playlist_min_seq", "latest_playlist_max_seq"
+            )
+        })
+    pending_used = sum(int(item.get("pending_reserved", 0)) for item in _RUNTIME_TASKS.values())
+    _monitor_write(
+        "snapshot",
+        active_hls_tasks=len(tasks),
+        global_pending_used=pending_used,
+        global_pending_available=getattr(_GLOBAL_PENDING_SLOTS, "_value", None),
+        global_pending_limit=pending_used + getattr(_GLOBAL_PENDING_SLOTS, "_value", 0),
+        global_payload_used=_GLOBAL_PAYLOAD_BUDGET.used,
+        global_payload_limit=_GLOBAL_PAYLOAD_BUDGET.limit,
+        totals=dict(_RUNTIME_TOTALS),
+        tasks=tasks,
+    )
+
+
+def get_monitor_log_dates():
+    """Return available daily log dates (YYYY-MM-DD), newest first."""
+    try:
+        dates = []
+        for path in _MONITOR_LOG_DIR.glob("hls-monitor-*.jsonl"):
+            match = re.fullmatch(r"hls-monitor-(\d{4}-\d{2}-\d{2})\.jsonl", path.name)
+            if match:
+                dates.append(match.group(1))
+        return sorted(set(dates), reverse=True)
+    except Exception:
+        return []
+
+
+def get_monitor_log_for_date(date_value=None):
+    try:
+        if date_value:
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(date_value)):
+                return None
+            candidate = _MONITOR_LOG_DIR / f"hls-monitor-{date_value}.jsonl"
+            return candidate if candidate.is_file() else None
+        return get_latest_monitor_log()
+    except Exception:
+        return None
+
+
+def get_latest_monitor_log():
+    try:
+        files = sorted(_MONITOR_LOG_DIR.glob("hls-monitor-*.jsonl"))
+        return files[-1] if files else None
+    except Exception:
+        return None
 
 
 def _resolve(parent, child):
@@ -38,7 +157,7 @@ def _resolve(parent, child):
 
 def _request(url, timeout=20, byte_range=None, max_bytes=64 * 1024 * 1024):
     headers = {
-        "User-Agent": "LiveRecorder/1.0.0-beta.2",
+        "User-Agent": "LiveRecorder/2.6.2",
         "Accept": "*/*",
         "Connection": "keep-alive",
     }
@@ -58,9 +177,126 @@ def _request(url, timeout=20, byte_range=None, max_bytes=64 * 1024 * 1024):
             if not chunk:
                 break
             if len(data) + len(chunk) > limit:
-                raise RuntimeError("单个 HLS 分片超过 64 MiB，已拒绝以避免内存占用过高")
+                raise RuntimeError("单个 HLS 分片超过 64 MiB，已拒绝以保护群晖内存")
             data.extend(chunk)
         return data
+
+
+def _open_segment_response(url, timeout, byte_range=None):
+    headers = {"User-Agent": "LiveRecorder/2.6.2", "Accept": "*/*", "Connection": "keep-alive"}
+    if byte_range:
+        m = re.match(r"(\d+)(?:@(\d+))?", byte_range)
+        if m:
+            start = int(m.group(2) or 0)
+            headers["Range"] = f"bytes={start}-{start + int(m.group(1)) - 1}"
+    response = urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout)
+    if byte_range and response.status != 206:
+        response.close()
+        raise RuntimeError(f"服务器未正确支持 HLS BYTERANGE（HTTP {response.status}）")
+    return response
+
+
+class AsyncByteBudget:
+    """A process-wide weighted memory budget measured in bytes, not fixed slots."""
+    def __init__(self, limit_bytes):
+        self.limit = max(1, int(limit_bytes))
+        self.used = 0
+        self.condition = asyncio.Condition()
+
+    async def acquire(self, amount):
+        amount = max(1, int(amount))
+        if amount > self.limit:
+            raise RuntimeError(f"单个 HLS 分片需要 {amount / 1048576:.1f} MiB 缓存，超过全局缓存上限 {self.limit / 1048576:.1f} MiB")
+        started = time.monotonic()
+        async with self.condition:
+            await self.condition.wait_for(lambda: self.used + amount <= self.limit)
+            self.used += amount
+        return (time.monotonic() - started) * 1000
+
+    async def resize(self, old_amount, new_amount):
+        old_amount, new_amount = max(0, int(old_amount)), max(0, int(new_amount))
+        delta = new_amount - old_amount
+        if delta > 0:
+            await self.acquire(delta)
+        elif delta < 0:
+            await self.release(-delta)
+        return new_amount
+
+    async def release(self, amount):
+        amount = max(0, int(amount))
+        if not amount:
+            return
+        async with self.condition:
+            self.used = max(0, self.used - amount)
+            self.condition.notify_all()
+
+
+async def _download_segment_budgeted(segment, timeout, key_cache, stats=None, publish_stats=None):
+    """Download a segment while reserving its estimated bytes, then reconcile to actual bytes."""
+    global _GLOBAL_PAYLOAD_BUDGET
+    response = await _thread_to_completion(_open_segment_response, segment.url, timeout, segment.byte_range)
+    reservation = 0
+    try:
+        length_header = response.headers.get("Content-Length")
+        try:
+            expected = int(length_header) if length_header is not None else 64 * 1024 * 1024
+        except (TypeError, ValueError):
+            expected = 64 * 1024 * 1024
+        if expected <= 0:
+            expected = 64 * 1024 * 1024
+        if expected > 64 * 1024 * 1024:
+            raise RuntimeError("单个 HLS 分片超过 64 MiB，已拒绝以保护群晖内存")
+        multiplier = 2 if segment.key_method == "AES-128" else 1
+        # Reserve declared segment bytes up front. If the server omits Content-Length,
+        # reserve the per-segment hard maximum to prevent concurrent unknown-size growth.
+        requested_reservation = expected * multiplier
+        is_waiting = _GLOBAL_PAYLOAD_BUDGET.used + requested_reservation > _GLOBAL_PAYLOAD_BUDGET.limit
+        if is_waiting and stats is not None:
+            stats["workers_waiting_payload"] += 1
+            if publish_stats:
+                publish_stats()
+        try:
+            wait_ms = await _GLOBAL_PAYLOAD_BUDGET.acquire(requested_reservation)
+        finally:
+            if is_waiting and stats is not None:
+                stats["workers_waiting_payload"] = max(0, stats["workers_waiting_payload"] - 1)
+                if publish_stats:
+                    publish_stats()
+        reservation = requested_reservation
+        if wait_ms > 10:
+            _RUNTIME_TOTALS["payload_slot_waits"] += 1
+            _RUNTIME_TOTALS["payload_wait_ms"] += wait_ms
+        data = bytearray()
+        while True:
+            chunk = await _thread_to_completion(response.read, 256 * 1024)
+            if not chunk:
+                break
+            if len(data) + len(chunk) > 64 * 1024 * 1024:
+                raise RuntimeError("单个 HLS 分片超过 64 MiB，已拒绝以保护群晖内存")
+            if length_header is not None and len(data) + len(chunk) > expected:
+                raise RuntimeError("HLS 分片实际数据超过服务器声明长度，已中止以保护缓存预算")
+            data.extend(chunk)
+        actual = len(data)
+        if length_header is not None and actual != expected:
+            # HTTP responses can legally omit or misstate length; actual bytes are authoritative.
+            pass
+        if segment.key_method == "AES-128":
+            reserved_after_download = actual * 2
+        else:
+            reserved_after_download = actual
+        reservation = await _GLOBAL_PAYLOAD_BUDGET.resize(reservation, reserved_after_download)
+        plain = await _thread_to_completion(_decrypt, data, segment, key_cache, timeout)
+        del data  # release the encrypted input before reducing the reservation
+        reservation = await _GLOBAL_PAYLOAD_BUDGET.resize(reservation, len(plain))
+        await _thread_to_completion(_validate_ts, plain)
+        return plain, reservation, wait_ms
+    except BaseException:
+        if reservation:
+            await _GLOBAL_PAYLOAD_BUDGET.release(reservation)
+            reservation = 0
+        raise
+    finally:
+        await _thread_to_completion(response.close)
 
 
 async def _thread_to_completion(func, *args):
@@ -204,31 +440,81 @@ def _validate_ts(data):
         raise RuntimeError("TS 分片内部存在无效同步字节")
 
 
-# Reserve 128 MiB per in-flight/result segment: 64 MiB compressed payload plus
-# transient AES/decryption and Python object overhead. Four slots bound payload work.
-_GLOBAL_PAYLOAD_LIMIT = 4
-_GLOBAL_PENDING_LIMIT = 18
-_GLOBAL_PAYLOAD_SLOTS = asyncio.Semaphore(_GLOBAL_PAYLOAD_LIMIT)
-_GLOBAL_PENDING_SLOTS = asyncio.Semaphore(_GLOBAL_PENDING_LIMIT)
+# HLS payload memory is controlled by a weighted byte budget. The default is
+# 512 MiB; actual segment sizes are charged while downloading and until ordered write.
+_RETRY_BACKOFF_BASE = 0.8
+_GLOBAL_PAYLOAD_BUDGET = AsyncByteBudget(512 * 1024 * 1024)
+_GLOBAL_PENDING_SLOTS = asyncio.Semaphore(18)
+_PER_CHANNEL_QUEUE_LIMIT = 18
+_RUNTIME_TASKS = {}
+_RUNTIME_TOTALS = {
+    "queue_full_events": 0,
+    "pending_slot_waits": 0,
+    "payload_slot_waits": 0,
+    "pending_wait_ms": 0.0,
+    "payload_wait_ms": 0.0,
+    "write_count": 0,
+    "write_total_ms": 0.0,
+    "write_max_ms": 0.0,
+}
 
-def configure_global_limits(buffer_mb=512, queue_limit=18):
-    global _GLOBAL_PAYLOAD_SLOTS, _GLOBAL_PENDING_SLOTS, _GLOBAL_PAYLOAD_LIMIT, _GLOBAL_PENDING_LIMIT
-    # A segment is limited to 64 MiB. Reserve 128 MiB for payload plus transform
-    # overhead, and hold the reservation until ordered disk write completes.
-    slots=max(1,min(16,int(buffer_mb)//128))
-    _GLOBAL_PAYLOAD_LIMIT=slots
-    _GLOBAL_PENDING_LIMIT=max(1,min(256,int(queue_limit)))
-    _GLOBAL_PAYLOAD_SLOTS=asyncio.Semaphore(_GLOBAL_PAYLOAD_LIMIT)
-    _GLOBAL_PENDING_SLOTS=asyncio.Semaphore(_GLOBAL_PENDING_LIMIT)
+
+def _reset_runtime_totals():
+    for key in _RUNTIME_TOTALS:
+        _RUNTIME_TOTALS[key] = 0.0 if key.endswith("_ms") else 0
+
+
+def get_runtime_stats():
+    """Return a live-only aggregate snapshot; idle sessions expose no stale counters."""
+    tasks = list(_RUNTIME_TASKS.values())
+    def total(key):
+        return sum(int(item.get(key, 0)) for item in tasks)
+    totals = _RUNTIME_TOTALS if tasks else {key: 0 for key in _RUNTIME_TOTALS}
+    write_count = totals["write_count"]
+    return {
+        "active_hls_tasks": len(tasks),
+        "active_downloads": total("active_downloads"),
+        "workers_waiting_payload": total("workers_waiting_payload"),
+        "queued_downloads": total("queued_downloads"),
+        "waiting_write": total("waiting_write"),
+        "global_pending_used": total("pending_reserved"),
+        "global_pending_limit": max(0, _GLOBAL_PENDING_SLOTS._value + total("pending_reserved")),
+        "global_payload_used": _GLOBAL_PAYLOAD_BUDGET.used,
+        "global_payload_limit": _GLOBAL_PAYLOAD_BUDGET.limit,
+        "global_payload_used_mb": round(_GLOBAL_PAYLOAD_BUDGET.used / 1048576, 2),
+        "global_payload_limit_mb": round(_GLOBAL_PAYLOAD_BUDGET.limit / 1048576, 2),
+        "per_channel_queue_used": total("queued_downloads"),
+        "per_channel_queue_limit": sum(int(item.get("queue_limit", 18)) for item in tasks),
+        "queue_full_events": totals["queue_full_events"],
+        "pending_slot_waits": totals["pending_slot_waits"],
+        "payload_slot_waits": totals["payload_slot_waits"],
+        "payload_budget_waits": totals["payload_slot_waits"],
+        "pending_wait_ms": round(totals["pending_wait_ms"], 1),
+        "payload_wait_ms": round(totals["payload_wait_ms"], 1),
+        "payload_budget_wait_ms": round(totals["payload_wait_ms"], 1),
+        "write_count": write_count,
+        "write_avg_ms": round(totals["write_total_ms"] / write_count, 2) if write_count else 0,
+        "write_max_ms": round(totals["write_max_ms"], 2),
+        "tasks": [dict(item) for item in tasks],
+        "sampled_at": time.time(),
+    }
+
+def configure_global_limits(buffer_mb=512, queue_limit=18, per_channel_queue_limit=18):
+    global _GLOBAL_PAYLOAD_BUDGET, _GLOBAL_PENDING_SLOTS, _PER_CHANNEL_QUEUE_LIMIT
+    # Queue capacity is read from persisted system settings. The UI/API validate
+    # the supported range; do not silently clamp a configured global value to 18.
+    # Minimum 128 MiB accommodates one maximum-size AES-128 segment plus transform overhead.
+    _GLOBAL_PAYLOAD_BUDGET = AsyncByteBudget(max(128, min(2048, int(buffer_mb))) * 1024 * 1024)
+    _PER_CHANNEL_QUEUE_LIMIT = max(1, min(18, int(per_channel_queue_limit)))
+    _GLOBAL_PENDING_SLOTS = asyncio.Semaphore(max(1, int(queue_limit)))
 
 async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_log, max_restarts=20, pause_event=None, workers_per_channel=3):
     """Poll playlists continuously, download segments concurrently, write in sequence order."""
     import os
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    request_timeout = 20
+    request_timeout = 12
     playlist_failures = 0
-    playlist_recoveries = 0
     total_bytes = 0
     media_seconds = 0.0
     key_cache = {}
@@ -236,17 +522,20 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
 
     # Conservative defaults for DS224+: bounded memory and three simultaneous requests.
     worker_count = max(1, min(12, int(workers_per_channel)))
-    max_queued = 18
-    max_buffered_results = 18
-    max_batches_per_segment = 1
+    max_queued = _PER_CHANNEL_QUEUE_LIMIT
+    max_buffered_results = _PER_CHANNEL_QUEUE_LIMIT
+    # Number of total download batches (initial batch + one playlist-confirmed retry).
+    max_batches_per_segment = 2
     queue = asyncio.Queue(maxsize=max_queued)
     scheduled = set()
     downloaded = set()
     results = {}                 # seq -> (bytes | None, error | None, Segment)
     segment_meta = {}            # seq -> Segment
     batch_failures = {}
+    retry_exhausted_reported = set()
+    terminal_failed = set()
     active_tasks = set()
-    payload_reserved = set()
+    payload_reserved = {}
     pending_reserved = set()
     latest_min_seq = None
     latest_max_seq = None
@@ -255,82 +544,73 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
     reason = "retry_exhausted"
     last_playlist = None
     last_gap_report = None
-    downloading = set()
-    waiting_for_buffer = set()
-    pending_slot_waits = 0
-    queue_backpressure_events = 0
-    failed_segments = 0
-    lost_segments = 0
-    last_error = None
-    last_playlist_at = None
-    playlist_segment_count = 0
+    stats = {
+        "rid": rid,
+        "active_downloads": 0, "workers_waiting_payload": 0,
+        "queued_downloads": 0, "waiting_write": 0,
+        "pending_reserved": 0, "payload_reserved": 0,
+        "queue_limit": max_queued,
+        "source_name": source.get("name") or source.get("source_name") or str(rid),
+        "last_write_at": time.time(),
+        "stalled": False,
+        "last_playlist_success_at": None,
+        "last_playlist_error_at": None,
+        "playlist_failures": 0,
+        "latest_playlist_min_seq": None,
+        "latest_playlist_max_seq": None,
+    }
+    queue_blocked = set()
+    pending_wait_started = {}
+    _RUNTIME_TASKS[rid] = stats
+    _monitor_write("task_start", rid=rid, channel=stats["source_name"],
+                   host=urllib.parse.urlsplit(playlist_url).hostname)
 
-    def refresh_monitor(status="recording"):
-        pending_write = sum(1 for data, error, segment in results.values() if data is not None)
-        failed_waiting = sum(1 for data, error, segment in results.values() if data is None and error is not None)
-        payload_used = max(0, _GLOBAL_PAYLOAD_LIMIT - getattr(_GLOBAL_PAYLOAD_SLOTS, "_value", _GLOBAL_PAYLOAD_LIMIT))
-        pending_used = max(0, _GLOBAL_PENDING_LIMIT - getattr(_GLOBAL_PENDING_SLOTS, "_value", _GLOBAL_PENDING_LIMIT))
-        update_hls_state(
-            rid,
-            channel=source.get("name") or rid,
-            protocol=source.get("protocol", "M3U8"),
-            status=status,
-            workers=worker_count,
-            active_downloads=len(downloading),
-            buffer_waiting_workers=len(waiting_for_buffer),
-            pending_slot_waits=pending_slot_waits,
-            queue_backpressure_events=queue_backpressure_events,
-            queue_size=queue.qsize(),
-            queued_segments=queue.qsize(),
-            pending_segments=len(pending_reserved),
-            waiting_write_segments=pending_write,
-            failed_waiting_segments=failed_waiting,
-            downloaded_segments=len(downloaded),
-            failed_segments=failed_segments,
-            lost_segments=lost_segments,
-            bytes_written=total_bytes,
-            media_seconds=media_seconds,
-            playlist_segments=playlist_segment_count,
-            playlist_min_seq=latest_min_seq,
-            playlist_max_seq=latest_max_seq,
-            next_to_write=next_to_write,
-            playlist_failures=playlist_failures,
-            playlist_recoveries=playlist_recoveries,
-            last_playlist_at=last_playlist_at,
-            last_error=last_error,
-            global_payload_slots_used=payload_used,
-            global_payload_slots_limit=_GLOBAL_PAYLOAD_LIMIT,
-            global_payload_reserved_mb=payload_used * 128,
-            global_pending_slots_used=pending_used,
-            global_pending_slots_limit=_GLOBAL_PENDING_LIMIT,
-            global_buffer_full=payload_used >= _GLOBAL_PAYLOAD_LIMIT,
-            global_pending_full=pending_used >= _GLOBAL_PENDING_LIMIT,
-            queue_backpressure_active=queue.full() or len(results) >= max_buffered_results,
-            queue_limit=max_queued,
-            updated_epoch=time.time(),
-        )
+    def publish_stats():
+        now = time.time()
+        stats["queued_downloads"] = queue.qsize()
+        stats["waiting_write"] = sum(1 for data, error, _segment in results.values() if data is not None)
+        stats["pending_reserved"] = len(pending_reserved)
+        stats["payload_reserved"] = sum(payload_reserved.values())
+        if now - float(stats.get("last_write_at", now)) >= 30 and not stats.get("stalled"):
+            stats["stalled"] = True
+            _monitor_write("write_stalled", rid=rid, channel=stats["source_name"],
+                           queued=stats["queued_downloads"], waiting_write=stats["waiting_write"],
+                           pending_reserved=stats["pending_reserved"], payload_reserved=stats["payload_reserved"])
+        _monitor_snapshot_if_due()
 
-    refresh_monitor()
+    async def release_sequence_resources(seq, remove_result=True):
+        # All resource reservations are tied to a sequence and must be released
+        # exactly once whenever the ordered writer abandons that sequence.
+        item = results.pop(seq, None) if remove_result else None
+        if seq in payload_reserved:
+            await _GLOBAL_PAYLOAD_BUDGET.release(payload_reserved.pop(seq))
+        if seq in pending_reserved:
+            pending_reserved.discard(seq)
+            _GLOBAL_PENDING_SLOTS.release()
+        segment_meta.pop(seq, None)
+        batch_failures.pop(seq, None)
+        retry_exhausted_reported.discard(seq)
+        terminal_failed.discard(seq)
+        queue_blocked.discard(seq)
+        wait_started = pending_wait_started.pop(seq, None)
+        if wait_started is not None:
+            _RUNTIME_TOTALS["pending_wait_ms"] += (time.monotonic() - wait_started) * 1000
+        if item is not None:
+            del item
+        publish_stats()
 
     async def fetch_worker(worker_id):
-        nonlocal failed_segments, last_error
         while True:
             segment = await queue.get()
+            publish_stats()
             if segment is None:
                 queue.task_done()
                 return
             if pause_event is not None:
                 await pause_event.wait()
-            if getattr(_GLOBAL_PAYLOAD_SLOTS, "_value", 0) <= 0:
-                waiting_for_buffer.add(segment.seq)
-                refresh_monitor()
-            await _GLOBAL_PAYLOAD_SLOTS.acquire()
-            waiting_for_buffer.discard(segment.seq)
-            payload_reserved.add(segment.seq)
-            downloading.add(segment.seq)
-            refresh_monitor()
             error = None
             data = None
+            reserved_bytes = 0
             # Each segment gets three short attempts. This never blocks playlist
             # polling or other workers; failed heads are skipped only after expiry.
             for attempt in range(1, 4):
@@ -338,38 +618,61 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                     error = RuntimeError("用户停止录制")
                     break
                 try:
-                    raw = await _thread_to_completion(
-                        _request, segment.url, request_timeout, segment.byte_range
-                    )
-                    raw = await _thread_to_completion(_decrypt, raw, segment, key_cache, request_timeout)
-                    await _thread_to_completion(_validate_ts, raw)
+                    stats["active_downloads"] += 1
+                    publish_stats()
+                    try:
+                        raw, reserved_bytes, payload_wait_ms = await _download_segment_budgeted(
+                            segment, request_timeout, key_cache, stats, publish_stats
+                        )
+                    finally:
+                        stats["active_downloads"] = max(0, stats["active_downloads"] - 1)
+                        publish_stats()
                     data = raw
                     error = None
                     break
                 except Exception as exc:
                     error = exc
+                    status = getattr(exc, "code", None)
+                    # A 404/410 is an explicit origin response, not a transient
+                    # transport timeout. Do not hammer the same stale URL three times;
+                    # the playlist scheduler may allow one recheck if it is still listed.
+                    permanent_http_error = (
+                        status in (404, 410)
+                        or (isinstance(status, int) and 400 <= status < 500 and status not in (408, 429))
+                    )
+                    if permanent_http_error:
+                        append_log(rid, f"分片 {segment.seq} 返回 HTTP {status}：暂不重复请求，等待播放列表确认该分片是否仍有效")
+                        _monitor_event_limited(
+                            f"segment_http_{rid}_{segment.seq}", interval=5.0,
+                            rid=rid, channel=stats["source_name"], sequence=segment.seq,
+                            status=status, url_host=urllib.parse.urlsplit(segment.url).hostname,
+                        )
+                        break
                     append_log(rid, f"分片 {segment.seq} 下载/校验失败，第 {attempt}/3 次：{str(exc)[:180]}")
                     if attempt < 3:
+                        # Exponential retry spacing avoids hammering an unstable CDN.
+                        # Keep the total delay bounded so live segments can still be recovered.
+                        retry_delay = min(3.0, _RETRY_BACKOFF_BASE * (2 ** (attempt - 1))) + random.uniform(0.0, 0.35)
                         try:
-                            await asyncio.wait_for(stop_event.wait(), timeout=0.5 * attempt)
+                            await asyncio.wait_for(stop_event.wait(), timeout=retry_delay)
                         except asyncio.TimeoutError:
                             pass
             results[segment.seq] = (data, error, segment)
             scheduled.discard(segment.seq)
-            downloading.discard(segment.seq)
-            if data is None:
-                failed_segments += 1
-                last_error = str(error)[:240] if error else last_error
-            if data is None and segment.seq in payload_reserved:
-                payload_reserved.discard(segment.seq)
-                _GLOBAL_PAYLOAD_SLOTS.release()
+            if data is not None and reserved_bytes:
+                payload_reserved[segment.seq] = reserved_bytes
+            elif reserved_bytes:
+                await _GLOBAL_PAYLOAD_BUDGET.release(reserved_bytes)
+            publish_stats()
             queue.task_done()
-            refresh_monitor()
+            publish_stats()
 
     workers = [asyncio.create_task(fetch_worker(i + 1)) for i in range(worker_count)]
 
     async def enqueue_segment(segment):
-        nonlocal pending_slot_waits, queue_backpressure_events
+        # Remember every segment as soon as it is advertised. A temporarily full
+        # global queue is backpressure, not evidence that the playlist has a gap.
+        segment_meta[segment.seq] = segment
         if segment.seq in downloaded or segment.seq in scheduled:
             return False
         if segment.seq in results:
@@ -378,24 +681,70 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
         if batch_failures.get(segment.seq, 0) >= max_batches_per_segment:
             return False
         if queue.full() or len(results) >= max_buffered_results:
-            queue_backpressure_events += 1
-            refresh_monitor()
+            if segment.seq not in queue_blocked:
+                queue_blocked.add(segment.seq)
+                _RUNTIME_TOTALS["queue_full_events"] += 1
+                _monitor_event_limited(
+                    f"queue_backpressure:{rid}", interval=30.0,
+                    rid=rid, channel=stats["source_name"], sequence=segment.seq,
+                    reason="queue_or_result_buffer_full",
+                    queue_size=queue.qsize(), result_buffer=len(results),
+                    pending_reserved=len(pending_reserved), pending_limit=max_queued,
+                    queue_limit=max_queued, result_limit=max_buffered_results,
+                )
             return False
         if segment.seq not in pending_reserved:
-            try:
-                await asyncio.wait_for(_GLOBAL_PENDING_SLOTS.acquire(), timeout=0.01)
-            except asyncio.TimeoutError:
-                pending_slot_waits += 1
-                refresh_monitor()
+            # The per-channel limit covers the complete segment lifecycle:
+            # queued + downloading + completed/waiting for ordered write.
+            # queue.maxsize and len(results) alone are not sufficient because
+            # workers can complete concurrently while the playlist loop is waiting.
+            if len(pending_reserved) >= max_queued:
+                if segment.seq not in queue_blocked:
+                    queue_blocked.add(segment.seq)
+                    _RUNTIME_TOTALS["queue_full_events"] += 1
+                    _monitor_event_limited(
+                        f"queue_backpressure:{rid}", interval=30.0,
+                        rid=rid, channel=stats["source_name"], sequence=segment.seq,
+                        reason="per_channel_pending_limit",
+                        pending_reserved=len(pending_reserved), pending_limit=max_queued,
+                        queue_size=queue.qsize(), result_buffer=len(results),
+                    )
                 return False
+            wait_started = pending_wait_started.get(segment.seq)
+            if wait_started is None:
+                wait_started = time.monotonic()
+            try:
+                await asyncio.wait_for(_GLOBAL_PENDING_SLOTS.acquire(), timeout=0.02)
+            except asyncio.TimeoutError:
+                if segment.seq not in pending_wait_started:
+                    pending_wait_started[segment.seq] = wait_started
+                    _RUNTIME_TOTALS["pending_slot_waits"] += 1
+                    _monitor_event_limited(
+                        f"pending_wait:{rid}", interval=30.0,
+                        rid=rid, channel=stats["source_name"], sequence=segment.seq,
+                        pending_used=get_runtime_stats()["global_pending_used"],
+                    )
+                return False
+            pending_wait_ms = (time.monotonic() - wait_started) * 1000
+            if segment.seq in pending_wait_started:
+                pending_wait_started.pop(segment.seq, None)
+                _RUNTIME_TOTALS["pending_wait_ms"] += pending_wait_ms
+            elif pending_wait_ms > 10:
+                _RUNTIME_TOTALS["pending_slot_waits"] += 1
+                _RUNTIME_TOTALS["pending_wait_ms"] += pending_wait_ms
             pending_reserved.add(segment.seq)
         segment_meta[segment.seq] = segment
         scheduled.add(segment.seq)
+        was_queue_blocked = segment.seq in queue_blocked
+        queue_blocked.discard(segment.seq)
+        if was_queue_blocked:
+            _monitor_write("queue_backpressure_recovered", rid=rid, channel=stats["source_name"],
+                           sequence=segment.seq, queue_size=queue.qsize(), result_buffer=len(results))
         queue.put_nowait(segment)
-        refresh_monitor()
+        publish_stats()
         return True
 
-    def write_ready(out):
+    async def write_ready(out):
         nonlocal total_bytes, media_seconds, next_to_write, last_gap_report
         wrote = 0
         while next_to_write is not None:
@@ -407,50 +756,71 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                 # Failed segments are held while still advertised. If the origin
                 # slides past them, the caller below records and skips the gap.
                 break
-            out.write(data)
-            out.flush()
+            data_len = len(data)
+            write_started = time.perf_counter()
+            await asyncio.to_thread(out.write, data)
+            write_ms = (time.perf_counter() - write_started) * 1000
+            stats["last_write_at"] = time.time()
+            if stats.get("stalled"):
+                stats["stalled"] = False
+                _monitor_write("write_recovered", rid=rid, channel=stats["source_name"],
+                               sequence=segment.seq, write_ms=round(write_ms, 2))
+            _RUNTIME_TOTALS["write_count"] += 1
+            _RUNTIME_TOTALS["write_total_ms"] += write_ms
+            _RUNTIME_TOTALS["write_max_ms"] = max(_RUNTIME_TOTALS["write_max_ms"], write_ms)
             downloaded.add(next_to_write)
             results.pop(next_to_write, None)
-            if next_to_write in payload_reserved:
-                payload_reserved.discard(next_to_write)
-                _GLOBAL_PAYLOAD_SLOTS.release()
             if next_to_write in pending_reserved:
                 pending_reserved.discard(next_to_write); _GLOBAL_PENDING_SLOTS.release()
             segment_meta.pop(next_to_write, None)
             batch_failures.pop(next_to_write, None)
-            total_bytes += len(data)
+            total_bytes += data_len
             media_seconds += segment.duration
             if segment.discontinuity:
                 append_log(rid, f"发现 EXT-X-DISCONTINUITY，序号 {segment.seq}；保留原始 TS 字节，不重编码")
-            append_log(rid, f"原始 TS 分片顺序写入：seq={segment.seq}，{len(data)} bytes，累计={total_bytes} bytes")
+            append_log(rid, f"原始 TS 分片顺序写入：seq={segment.seq}，{data_len} bytes，累计={total_bytes} bytes")
+            del data, item  # drop all Python references before returning these bytes to the budget
+            if next_to_write in payload_reserved:
+                await _GLOBAL_PAYLOAD_BUDGET.release(payload_reserved.pop(next_to_write))
             next_to_write += 1
             wrote += 1
             last_gap_report = None
-        if wrote:
-            refresh_monitor()
+            publish_stats()
         return wrote
 
     try:
         with output_path.open("ab", buffering=0) as out:
             while not stop_event.is_set():
-                if pause_event is not None:
-                    await pause_event.wait()
-                if end_at is not None and time.time() >= end_at:
+                while pause_event is not None and not pause_event.is_set():
+                    deadline = end_at() if callable(end_at) else end_at
+                    if stop_event.is_set() or (deadline is not None and time.time() >= deadline):
+                        break
+                    try: await asyncio.wait_for(pause_event.wait(), timeout=1)
+                    except asyncio.TimeoutError: pass
+                deadline = end_at() if callable(end_at) else end_at
+                if deadline is not None and time.time() >= deadline:
                     reason = "planned_end"
                     break
 
                 try:
                     playlist = await asyncio.to_thread(_load_playlist, playlist_url, request_timeout)
-                    if playlist_failures > 0:
-                        playlist_recoveries += 1
                     playlist_failures = 0
                     last_playlist = playlist
-                    last_playlist_at = time.time()
+                    stats["last_playlist_success_at"] = time.time()
+                    stats["playlist_failures"] = 0
+                    if playlist["segments"]:
+                        stats["latest_playlist_min_seq"] = playlist["segments"][0].seq
+                        stats["latest_playlist_max_seq"] = playlist["segments"][-1].seq
                 except Exception as exc:
                     playlist_failures += 1
-                    last_error = str(exc)[:240]
-                    refresh_monitor()
-                    append_log(rid, f"HLS 播放列表获取失败（{playlist_failures}/{max_restarts}）：{str(exc)[:240]}")
+                    stats["playlist_failures"] = playlist_failures
+                    stats["last_playlist_error_at"] = time.time()
+                    append_log(rid, f"HLS 播放列表获取失败（{playlist_failures}/{max_restarts}）：{str(exc)[:240]}；已发现分片继续由下载队列处理")
+                    _monitor_event_limited(
+                        f"playlist_error:{rid}", interval=60.0,
+                        rid=rid, channel=stats["source_name"], failures=playlist_failures,
+                        error=str(exc)[:160],
+                    )
                     if playlist_failures >= max_restarts:
                         reason = "retry_exhausted"
                         break
@@ -463,7 +833,6 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                 segments = playlist["segments"]
                 source_endlist = playlist["endlist"]
                 if segments:
-                    playlist_segment_count = len(segments)
                     current_min = segments[0].seq
                     current_max = segments[-1].seq
                     latest_min_seq = current_min if latest_min_seq is None else max(latest_min_seq, current_min)
@@ -471,26 +840,9 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                     if next_to_write is None:
                         next_to_write = current_min
                         append_log(rid, f"HLS 初始化：起始序号={next_to_write}，当前播放列表分片数={len(segments)}，并发下载={worker_count}")
-                    refresh_monitor()
 
-                    # HTTP 404/410 is terminal for this segment in practice. Once its
-                    # three attempts are exhausted, release the head immediately so
-                    # the bounded result buffer cannot stall ongoing live capture.
-                    head_result = results.get(next_to_write) if next_to_write is not None else None
-                    if head_result is not None and head_result[0] is None and head_result[1] is not None:
-                        error_text = str(head_result[1])
-                        if "404" in error_text or "410" in error_text:
-                            append_log(rid, f"分片 {next_to_write} 返回 404/410 且重试耗尽；标记为缺失，继续写入后续已下载分片")
-                            lost_segments += 1
-                            results.pop(next_to_write, None)
-                            if next_to_write in payload_reserved:
-                                payload_reserved.discard(next_to_write); _GLOBAL_PAYLOAD_SLOTS.release()
-                            if next_to_write in pending_reserved:
-                                pending_reserved.discard(next_to_write); _GLOBAL_PENDING_SLOTS.release()
-                            segment_meta.pop(next_to_write, None)
-                            batch_failures.pop(next_to_write, None)
-                            next_to_write += 1
-                            write_ready(out)
+                    # Failed segments are retried only while still advertised by the
+                    # latest successful playlist. Expired live-window URLs are not retried.
 
                     # Advance an expired head one sequence at a time. Do not drop
                     # later segments that were already downloaded successfully while
@@ -501,51 +853,42 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                             break
                         head = results.get(next_to_write)
                         if head is not None and head[0] is not None:
-                            write_ready(out)
+                            await write_ready(out)
                             continue
+
                         old_segment = segment_meta.get(next_to_write)
                         if head is not None and head[0] is None:
+                            # The latest successful playlist no longer advertises this
+                            # sequence. A retry of its old URL cannot recover a segment
+                            # that has left the live window; release it and move on.
                             results.pop(next_to_write, None)
                             if next_to_write in payload_reserved:
-                                payload_reserved.discard(next_to_write); _GLOBAL_PAYLOAD_SLOTS.release()
-                            if next_to_write in pending_reserved:
-                                pending_reserved.discard(next_to_write); _GLOBAL_PENDING_SLOTS.release()
-                        if old_segment is not None and batch_failures.get(next_to_write, 0) < max_batches_per_segment:
-                            # Even after it leaves the playlist, try the remembered URL
-                            # again; some origins keep old segment URLs alive. Count
-                            # this as a retry batch so a permanently dead URL cannot loop forever.
-                            batches = batch_failures.get(next_to_write, 0) + 1
-                            batch_failures[next_to_write] = batches
-                            if batches < max_batches_per_segment and await enqueue_segment(old_segment):
-                                break
+                                await _GLOBAL_PAYLOAD_BUDGET.release(payload_reserved.pop(next_to_write))
+
+                        elif old_segment is not None:
+                            # This sequence was discovered but never entered the worker
+                            # queue. It is already outside the current live window, so
+                            # do not enqueue its stale URL; release its reservation below.
+                            pass
+
                         missing_seq = next_to_write
-                        lost_segments += 1
-                        append_log(rid, f"丢失分片：seq={missing_seq}；该分片已无法取得，继续处理后续序号")
-                        refresh_monitor()
-                        if missing_seq in payload_reserved:
-                            payload_reserved.discard(missing_seq); _GLOBAL_PAYLOAD_SLOTS.release()
-                        if missing_seq in pending_reserved:
-                            pending_reserved.discard(missing_seq); _GLOBAL_PENDING_SLOTS.release()
-                        segment_meta.pop(missing_seq, None)
-                        batch_failures.pop(missing_seq, None)
+                        if old_segment is not None and missing_seq not in scheduled:
+                            append_log(rid, f"分片 {missing_seq} 已离开直播窗口且无法及时重新排队；释放其缓存/待处理名额后跳过")
+                        else:
+                            append_log(rid, f"丢失分片：seq={missing_seq}；该分片已无法取得，释放资源后继续处理后续序号")
+                        await release_sequence_resources(missing_seq)
                         next_to_write += 1
-                        write_ready(out)
+                        await write_ready(out)
 
                     # Keep discovering/enqueueing new segments even while earlier
                     # segment requests are retrying in the worker pool.
                     for segment in segments:
                         if next_to_write is not None and segment.seq < next_to_write:
                             continue
-                        if next_to_write is not None and segment.seq > next_to_write:
-                            # A sequence hole in the playlist itself.
-                            if next_to_write not in scheduled and next_to_write not in results:
-                                gap_key = (next_to_write, segment.seq - 1)
-                                if last_gap_report != gap_key:
-                                    append_log(rid, f"播放列表序号不连续：缺少 {next_to_write}–{segment.seq - 1}")
-                                    last_gap_report = gap_key
-                                lost_segments += segment.seq - next_to_write
-                                next_to_write = segment.seq
-                                refresh_monitor()
+                        # Do not jump the ordered writer when enqueue_segment returns
+                        # False: that can simply mean the shared queue/cache is full.
+                        # The segment metadata is retained and retried on later polls.
+                        segment_meta[segment.seq] = segment
                         await enqueue_segment(segment)
 
                     # Retry a failed segment while it remains in the current live
@@ -553,22 +896,34 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                     current_by_seq = {s.seq: s for s in segments}
                     for seq, (data, error, old_segment) in list(results.items()):
                         if data is None and seq in current_by_seq and seq not in scheduled:
-                            batches = batch_failures.get(seq, 0) + 1
-                            batch_failures[seq] = batches
-                            if batches < max_batches_per_segment:
+                            # Requeue only while the latest successful playlist still
+                            # advertises this exact sequence. This gives transient
+                            # failures and a stale-edge 404 one bounded recovery chance.
+                            batches = batch_failures.get(seq, 0)
+                            if batches + 1 < max_batches_per_segment:
+                                batch_failures[seq] = batches + 1
                                 results.pop(seq, None)
                                 await enqueue_segment(current_by_seq[seq])
                             else:
-                                append_log(rid, f"分片 {seq} 已完成 {batches} 轮重试仍失败；继续下载后续分片，等待其离开播放列表窗口")
+                                if seq not in retry_exhausted_reported:
+                                    retry_exhausted_reported.add(seq)
+                                    append_log(rid, f"分片 {seq} 已完成 {batches} 轮补救仍失败；等待直播窗口滑过后释放并记录缺口")
+                                # ENDLIST/VOD playlists do not slide. Once the bounded
+                                # retry is exhausted, mark the failed sequence terminal
+                                # so it cannot block the ordered writer forever.
+                                if source_endlist:
+                                    terminal_failed.add(seq)
 
-                    # If the head segment has permanently failed and the playlist
-                    # has moved beyond it, release the ordered writer.
-                    if next_to_write is not None and next_to_write < current_min and next_to_write not in scheduled:
-                        next_to_write = current_min
+                    await write_ready(out)
+                    if source_endlist:
+                        while next_to_write in terminal_failed and next_to_write not in scheduled:
+                            failed_seq = next_to_write
+                            append_log(rid, f"点播播放列表已结束，分片 {failed_seq} 补救失败；释放资源并跳过该缺口")
+                            await release_sequence_resources(failed_seq)
+                            next_to_write += 1
+                            await write_ready(out)
 
-                    write_ready(out)
-
-                refresh_monitor()
+                publish_stats()
                 if source_endlist:
                     # VOD/endlist: continue until every discovered segment is either
                     # written or irrecoverably failed; then finish.
@@ -577,7 +932,8 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                         reason = "source_end"
                         break
 
-                if end_at is not None and time.time() >= end_at:
+                deadline = end_at() if callable(end_at) else end_at
+                if deadline is not None and time.time() >= deadline:
                     reason = "planned_end"
                     break
 
@@ -600,7 +956,7 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                     append_log(rid, "计划录制时间已到：等待分片队列超时，保留已完成分片并结束")
             # Flush all completed data in sequence order. On manual stop / drain
             # timeout, skip only unresolved sequence gaps; never reorder bytes.
-            write_ready(out)
+            await write_ready(out)
             while next_to_write is not None:
                 available = [seq for seq, item in results.items() if item[0] is not None and seq >= next_to_write]
                 if not available:
@@ -609,19 +965,35 @@ async def record_hls_raw(source, rid, output_path, end_at, stop_event, append_lo
                 if next_available > next_to_write:
                     append_log(rid, f"结束收尾：跳过尚未完成的分片 {next_to_write}–{next_available - 1}，按序写入已完成分片")
                     next_to_write = next_available
-                if write_ready(out) == 0:
+                if await write_ready(out) == 0:
                     break
             out.flush()
-            os.fsync(out.fileno())
+            # The closed file is synchronized during the idle postcheck.
     finally:
+        _monitor_write("task_stop", rid=rid, channel=stats["source_name"],
+                       reason=reason, bytes_written=total_bytes,
+                       task_stats=dict(stats), session_totals=dict(_RUNTIME_TOTALS),
+                       global_pending_used=sum(int(item.get("pending_reserved", 0)) for item in _RUNTIME_TASKS.values()),
+                       global_payload_used=_GLOBAL_PAYLOAD_BUDGET.used,
+                       pending_remaining=len(pending_reserved),
+                       payload_remaining=sum(payload_reserved.values()))
         for seq in list(pending_reserved):
             pending_reserved.discard(seq); _GLOBAL_PENDING_SLOTS.release()
-        for seq in list(payload_reserved):
-            payload_reserved.discard(seq); _GLOBAL_PAYLOAD_SLOTS.release()
+        for seq, amount in list(payload_reserved.items()):
+            payload_reserved.pop(seq, None)
+            await _GLOBAL_PAYLOAD_BUDGET.release(amount)
         for task in workers:
             task.cancel()
         await asyncio.gather(*workers, return_exceptions=True)
+        _RUNTIME_TASKS.pop(rid, None)
+        _monitor_write("task_cleanup", rid=rid, channel=stats["source_name"],
+                       pending_remaining=len(pending_reserved),
+                       payload_remaining=sum(payload_reserved.values()),
+                       active_hls_tasks=len(_RUNTIME_TASKS), session_totals=dict(_RUNTIME_TOTALS))
+        # A new idle period starts with a clean dashboard; the final values have
+        # already been persisted in task_stop/task_cleanup JSONL records.
+        if not _RUNTIME_TASKS:
+            _reset_runtime_totals()
 
     append_log(rid, f"HLS 并行原始分片录制结束：成功分片={len(downloaded)}，累计={total_bytes} bytes，分片时长合计={media_seconds:.1f}s，原因={reason}，并发={worker_count}")
-    refresh_monitor(status="finished")
     return total_bytes, reason, len(downloaded), media_seconds

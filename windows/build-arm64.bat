@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 cd /d "%~dp0\.."
 set "ROOT=%CD%"
-set "APP_VERSION=1.0.0-beta.2"
+set "APP_VERSION=1.0.0"
 echo ==============================================
 echo Live Recorder %APP_VERSION% - Windows ARM64 build
 echo ==============================================
@@ -69,3 +69,4 @@ exit /b 0
 :failed
 echo [ERROR] Windows ARM64 build failed. Review the first error above.
 exit /b 1
+

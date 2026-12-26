@@ -43,7 +43,7 @@ def _parse_pmt(section: bytes):
             "audio_pids": sorted(set(audio)), "other_pids": sorted(set(other))}
 
 
-def analyze_ts(path, max_bytes=None):
+def analyze_ts(path, max_bytes=None, start_offset=0):
     path = Path(path)
     result = {
         "file_size": path.stat().st_size if path.exists() else 0,
@@ -64,9 +64,12 @@ def analyze_ts(path, max_bytes=None):
     pmt_info = None
     bytes_read = 0
     carry = b""
-    max_read = max_bytes if max_bytes is not None else result["file_size"]
+    start_offset = max(0, min(int(start_offset), result["file_size"]))
+    remaining = result["file_size"] - start_offset
+    max_read = min(max_bytes, remaining) if max_bytes is not None else remaining
 
     with path.open("rb") as f:
+        f.seek(start_offset)
         while bytes_read < max_read:
             chunk = f.read(min(1024 * 1024, max_read - bytes_read))
             if not chunk:
@@ -169,6 +172,8 @@ def analyze_ts(path, max_bytes=None):
             if len(carry) > 187:
                 carry = carry[-187:]
 
+    result["sample_start_offset"] = start_offset
+    result["sample_bytes_read"] = bytes_read
     result["pid_count"] = len(pids)
     result["pmt_pids"] = sorted(pmt_pids)
     if pmt_info:

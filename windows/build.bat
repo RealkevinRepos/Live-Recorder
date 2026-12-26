@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0\.."
-set "APP_VERSION=1.0.0-beta.2"
+set "APP_VERSION=1.0.0"
 echo ==============================================
 echo Live Recorder %APP_VERSION% - Windows x64 build
 echo ==============================================
@@ -84,3 +84,4 @@ exit /b 0
 echo [ERROR] Build failed. Review the messages above.
 if not defined CI pause
 exit /b 1
+

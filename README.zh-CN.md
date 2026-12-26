@@ -1,6 +1,6 @@
 <div align="center">
   <h1>Live Recorder</h1>
-  <p><strong>版本 1.0.0-beta.2</strong></p>
+  <p><strong>版本 1.0.0</strong></p>
   <p><a href="README.md">English</a> | <strong>简体中文</strong></p>
 </div>
 
@@ -40,7 +40,7 @@ Live Recorder 的核心是**直接录制直播流，而不是对视频进行转�
 
 **在 Windows x64 上本机构建**
 
-先从 [msys2.org](https://www.msys2.org/) 安装 MSYS2（UCRT64 环境），然后在普通 Windows 命令提示符中运行 `windows\build-oneclick.bat`。脚本会在项目 `.tools` 目录中准备 Python 3.11 x64、Node.js 24 x64 和 Inno Setup；如尚无可用的构建产物，还会使用 UCRT64 工具链构建固定版本的 LGPL FFmpeg/FFprobe，随后构建前端并打包应用。安装程序输出到 `Output\LiveRecorder-Setup-1.0.0-beta.2-x64.exe`，便携版 ZIP 也保存在该目录。
+先从 [msys2.org](https://www.msys2.org/) 安装 MSYS2（UCRT64 环境），然后在普通 Windows 命令提示符中运行 `windows\build-oneclick.bat`。脚本会在项目 `.tools` 目录中准备 Python 3.11 x64、Node.js 24 x64 和 Inno Setup；如尚无可用的构建产物，还会使用 UCRT64 工具链构建固定版本的 LGPL FFmpeg/FFprobe，随后构建前端并打包应用。安装程序输出到 `Output\LiveRecorder-Setup-1.0.0-x64.exe`，便携版 ZIP 也保存在该目录。
 
 #### 2. Windows ARM64
 
@@ -177,10 +177,11 @@ python tools/build-native.py
 
 ### 版本与验证说明
 
-当前版本为 **1.0.0-beta.2**。中英文版本更新说明见 [CHANGELOG.md](CHANGELOG.md)。不同平台的安装包必须分别在对应操作系统和 CPU 架构上构建并测试。CI 通过、构建成功和实际录制稳定是不同的验证阶段；请勿将尚未完成的平台构建描述为已发布或已验证。
+当前版本为 **1.0.0**。中英文版本更新说明见 [CHANGELOG.md](CHANGELOG.md)。不同平台的安装包必须分别在对应操作系统和 CPU 架构上构建并测试。CI 通过、构建成功和实际录制稳定是不同的验证阶段；请勿将尚未完成的平台构建描述为已发布或已验证。
 
 ### 许可证
 
 Live Recorder 原创项目代码采用 GNU LGPL v3.0 only（`LGPL-3.0-only`）。FFmpeg 和其他第三方依赖遵循各自许可证。详情见 `LICENSE`、`COPYING.LESSER`、`COPYING` 和 `THIRD_PARTY_NOTICES.md`。
 
 ---
+

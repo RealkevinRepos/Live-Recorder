@@ -2,6 +2,30 @@
 
 All notable changes to Live Recorder are documented here.
 
+## [1.0.0]
+
+### Features and improvements
+
+1. Added runtime diagnostics for M3U8, HTTP, RTSP and other protocols, plus TS continuity and synchronization quality summaries. Post-recording checks now sample 1 MB from each end of the file to reduce disk I/O.
+2. Added channel status checks with stability assessments, resolution, bitrate, and audio and video codec information.
+3. Added search, filtering and pagination to channel, recording task, schedule and recording file lists, with bulk deletion where supported.
+4. Added MediaInfo and file playback actions to the recording files module and improved action button layout.
+5. Updated the dashboard cards to show active recordings, upcoming tasks, recorded files and free disk space.
+6. Improved icon consistency, table alignment and interface translations.
+7. Improved recording time selection, quick extensions, schedule ordering and enable/disable handling.
+8. Reduced unnecessary page requests and improved live monitoring and daily diagnostic logs.
+
+### 1.0.0（简体中文）
+
+1. 增加 M3U8、HTTP、RTSP 等协议运行诊断、TS 连续性与同步质量摘要，并限制录制结束后的检查范围，头尾各检查 1 MB，减少磁盘性能开销。
+2. 增加频道状态检测功能，提供稳定性评估、分辨率、码率和音视频编码等信息显示。
+3. 频道、录制任务、定时任务及录像文件列表支持查找、筛选和分页，支持的列表可批量删除。
+4. 录像文件模块增加 MediaInfo 查看和文件播放功能，同时优化操作按钮布局。
+5. 顶部状态显示调整为正在录制、即将开始、录像文件和磁盘剩余空间，更加方便实用。
+6. 完善全局图标统一、表格对齐及界面翻译。
+7. 优化录制时间选择、快捷延长、定时任务排序及启用状态处理。
+8. 减少页面不必要的请求，优化实时监控与按日保存的诊断日志。
+
 ## [1.0.0-beta.2] - 2026-12-13
 
 ### Features and improvements
@@ -26,3 +50,4 @@ All notable changes to Live Recorder are documented here.
 5. 定时任务由设置录制时长改为设置结束时间，开始时间设置保持不变。
 6. 删除录像文件时不再同时删除录制任务；录制任务界面支持单独删除录像文件或任务记录。
 7. 优化繁体中文和英文界面显示。 
+
